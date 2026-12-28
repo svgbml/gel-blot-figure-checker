@@ -5,6 +5,7 @@ Kijkt een figuur met gels of blots na voordat je hem inlevert: is de foto te kra
 *English: checks a gel or blot figure for over-cropping, saturated bands and missing labels. Use the English button at the top right.*
 
 <!-- screenshots:start -->
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png"><img src="docs/screenshots/overview.png" alt="Het voorbeeld in Gelfiguurcheck" width="1200"></picture>
 <!-- screenshots:end -->
 
 ## Gebruiken
