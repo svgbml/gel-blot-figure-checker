@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://raw.githubusercontent.com/svgbml/gel-blot-figure-checker/program/; form-action 'none'; base-uri 'none'">
+<title>Gelfiguurcheck</title>
+<link rel="icon" href="data:,">
+<style>
+/* A printer's proof: the figure on paper, corrections in red pencil, layout lines in the pale blue that
+   layout artists used because it did not show up in print. */
+:root { color-scheme:light dark;
+  --paper:light-dark(#fff,#1b1d22); --desk:light-dark(#dfe3e8,#101115); --ink:light-dark(#1d2026,#e9eaee); --dim:light-dark(#555c68,#a4abb8); --rule:light-dark(#c3c9d2,#3a3f4a);
+  --red:light-dark(#c01f2e,#ff7a80); --blue:light-dark(#1c6fa8,#7cc4ef); --green:light-dark(#25683f,#7fcf9b); --wash:light-dark(#fbecec,#38202a);
+  --strip:light-dark(#d4d6da,#c4c7cc); --band:#22242a;
+  --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.5 "Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; min-height:100dvh }
+[hidden] { display:none !important }
+h1, h2, h3 { font-family:var(--serif); margin:0; line-height:1.2; overflow-wrap:anywhere }
+h1 { font-size:1.35rem }
+h2 { font-size:1.6rem }
+h3 { font-size:1.2rem }
+p { margin:0; max-width:68ch }
+a { color:var(--blue) }
+button, .file, select, input[type=number] { font:inherit; min-height:44px; padding:.35rem .9rem; border:1px solid var(--rule); border-radius:2px; background:var(--paper); color:var(--ink) }
+button, .file, select { cursor:pointer }
+button:hover { border-color:var(--ink) }
+button:disabled { color:var(--dim); border-style:dashed; cursor:not-allowed }
+button[aria-pressed=true] { border-color:var(--blue); box-shadow:inset 0 0 0 2px var(--blue) }
+.act { background:var(--ink); border-color:var(--ink); color:var(--paper); display:inline-flex; align-items:center }
+.act:hover { background:var(--red); border-color:var(--red) }
+:focus-visible, .file:focus-within { outline:3px solid var(--blue); outline-offset:2px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem .75rem; align-items:center }
+.dim { color:var(--dim) }
+.check { display:flex; gap:.6rem; align-items:flex-start; min-height:44px; padding:.45rem 0; cursor:pointer }
+.check input { flex:none; width:1.2rem; height:1.2rem; margin:.15rem 0 0; accent-color:var(--green) }
+.field { display:flex; flex-wrap:wrap; gap:.4rem .75rem; align-items:center }
+.field input { width:6.5rem }
+
+header { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center; padding:.6rem 1.25rem; border-bottom:1px solid var(--rule) }
+.file { position:relative }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+#status { flex:1 1 12rem; color:var(--dim); overflow-wrap:anywhere }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem 1.25rem; border-bottom:2px solid var(--blue) }
+#update p { flex:1 1 18rem }
+
+#start { flex:1; display:grid; gap:2rem 4rem; align-content:center; align-items:center; padding:clamp(1.25rem,5vw,4rem); max-width:78rem; margin:auto }
+#start > div { display:grid; gap:1.4rem }
+#start h2 { font-size:clamp(2rem,4vw,3.1rem); line-height:1.1; max-width:17ch }
+#start p { font-size:1.1rem }
+#sketch { width:100%; max-width:30rem }
+
+#work { flex:1; display:grid; min-height:0 }
+#desk { background:var(--desk); display:flex; flex-direction:column; min-width:0; min-height:0 }
+.tools { padding:.6rem 1.25rem }
+#scroll { overflow:auto; padding:0 1.25rem 1.25rem; flex:1 }
+#sheet { position:relative; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.25); margin:0 auto }
+#sheet canvas { display:block; width:100%; height:100% }
+#marks { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+#marks .hit { cursor:pointer }
+#marks .handle { cursor:move; touch-action:none }
+#marks.drawing { cursor:crosshair; touch-action:none }
+#notes { padding:1rem 1.25rem 2rem; min-width:0 }
+.verdict { display:grid; gap:.6rem; padding-bottom:1rem }
+.note { border-top:1px solid var(--rule); padding:1rem 0; display:grid; gap:.6rem }
+.note.on { border-top:3px solid var(--blue); padding-top:calc(1rem - 2px) }
+.note .top { display:flex; justify-content:space-between; gap:.5rem; align-items:center }
+.note .top h3 button { border:0; padding:.35rem 0; font:inherit; background:none; color:inherit; text-align:left }
+.note .top h3 button:hover { color:var(--blue) }
+.findings { list-style:none; margin:0; padding:0; display:grid; gap:.7rem }
+.findings li { display:grid; grid-template-columns:1.6rem minmax(0,1fr); gap:0 .5rem }
+.findings svg { width:1.4rem; height:1.4rem; margin-top:.05rem; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round }
+.bad svg, .bad b { color:var(--red); stroke:currentColor }
+.look svg { color:var(--red); stroke:currentColor }
+.ok svg, .done svg { color:var(--green); stroke:currentColor }
+.bad b, .look b { color:var(--red); stroke:none }
+.ok { color:var(--dim) }
+.done p { color:var(--dim) }
+.findings .foot { display:flex; flex-wrap:wrap; gap:0 1.25rem; align-items:center; font-size:.93rem }
+.findings .foot a, .findings .foot .check { min-height:32px; padding:.3rem 0 }
+details summary { cursor:pointer; min-height:32px; color:var(--blue) }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.5rem }
+.grid label { display:grid; gap:.2rem; font-size:.93rem }
+.grid input { width:100% }
+#hint { position:fixed; inset:0; z-index:2; display:grid; place-items:center; background:rgba(20,22,27,.9); color:#fff; font:600 2rem var(--serif); pointer-events:none }
+dialog { border:0; border-radius:2px; padding:1.5rem; max-width:min(46rem,92vw); color:var(--ink); background:var(--paper) }
+dialog::backdrop { background:rgba(10,11,14,.7) }
+dialog h3 { margin:1rem 0 .3rem }
+dialog ul { margin:0; padding-left:1.2rem }
+dialog .field { margin-top:.8rem }
+dialog form { margin-top:1rem }
+
+@media (min-width:900px) {
+  #start { grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) }
+  body:has(#work:not([hidden])) { height:100dvh }
+  #work { grid-template-columns:minmax(0,1fr) clamp(22rem,34vw,30rem) }
+  #notes { overflow:auto; border-left:1px solid var(--rule) }
+}
+@media (max-width:899px) { #scroll { max-height:60dvh } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file act"><span data-t="choose"></span><input type="file" id="files" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff"></label>
+  <p id="status" role="status"></p>
+  <div class="row end">
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<main id="start">
+  <div>
+    <h2 data-t="startTitle"></h2>
+    <p data-t="startText"></p>
+    <div class="row"><button type="button" id="example" class="act" data-t="example"></button><span class="dim"><span data-t="formats"></span>. <span data-t="privacy"></span></span></div>
+  </div>
+  <svg id="sketch" viewBox="0 0 420 330" aria-hidden="true">
+    <g fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round">
+      <path d="M92 70H338V262H92Z" stroke-dasharray="7 7"/>
+      <path d="M215 76V136M208 86L215 75L222 86M215 256V196M208 246L215 257L222 246"/>
+    </g>
+    <rect x="92" y="138" width="246" height="56" fill="var(--strip)"/>
+    <g fill="var(--band)"><rect x="104" y="156" width="42" height="19" rx="9"/><rect x="164" y="156" width="42" height="19" rx="9"/><rect x="224" y="157" width="42" height="17" rx="8" opacity=".65"/><rect x="284" y="159" width="42" height="13" rx="6" opacity=".4"/></g>
+    <g fill="var(--red)" font-family="Georgia,serif" font-style="italic" font-size="24"><text x="228" y="112">6×</text><text x="228" y="234">6×</text><text x="22" y="174">kDa?</text></g>
+  </svg>
+</main>
+<main id="work" hidden>
+  <section id="desk">
+    <div class="row tools">
+      <button type="button" id="draw" aria-pressed="false" data-t="draw"></button>
+      <button type="button" id="zoom"></button>
+      <span id="drawHint" class="dim" data-t="drawing" hidden></span>
+    </div>
+    <div id="scroll" tabindex="0" role="region"><div id="sheet"><canvas id="pic"></canvas><svg id="marks" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+  </section>
+  <section id="notes">
+    <div class="verdict"><h2 id="verdict"></h2><p id="verdictSub"></p>
+      <div class="row"><button type="button" id="whole" data-t="whole" hidden></button><button type="button" id="saveReport" class="act" data-t="saveReport"></button><button type="button" id="savePicture" data-t="savePicture"></button></div></div>
+    <div id="panels"></div>
+    <section class="note"><h3 data-t="fileTitle"></h3>
+      <label class="field"><span data-t="width"></span><input type="number" id="mm" min="20" max="1000" step="1"></label>
+      <ul id="fileNotes" class="findings"></ul></section>
+    <section class="note"><h3 data-t="askTitle"></h3><p class="dim" data-t="askText"></p><div id="ask"></div></section>
+  </section>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <label class="field"><span data-t="theme"></span><select id="theme"></select></label>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script>
+'use strict';
+// Everything that differs per tool and is needed in more than one place.
+const TOOL = {
+  id: 'gel-blot-figure-checker', // name of the repository; also the prefix for everything stored in the browser
+  version: '1.1.0',      // the release gets the same number, with a v in front
+  file: 'Gel-Blot-Figure-Checker.html',      // the finished program in dist/
+  connect: [],  // addresses the tool gets data from; if empty, the browser blocks all internet once a file is open
+};
+if (typeof module !== 'undefined') module.exports = TOOL;
+</script>
+<script>
+'use strict';
+// Texts of the shared parts. The texts of the tool itself are in text.js; a text there with the same name wins.
+globalThis.KIT_TEXT = {
+  nl: {
+    other: 'English', help: 'Uitleg', close: 'Sluiten', clear: 'Leegmaken', release: 'Laat los om te openen', limitsTitle: 'Waar je op moet letten',
+    theme: 'Weergave', theme_system: 'Zoals het apparaat', theme_light: 'Licht', theme_dark: 'Donker',
+    networkTitle: 'Internet', networkSealed: 'Je bestanden blijven op je eigen computer. Zodra je een bestand opent, blokkeert de browser elke verbinding, tot je op Leegmaken klikt.',
+    networkOther: 'Het programma haalt gegevens op bij: {hosts}.', networkUpdates: 'Het gedownloade programma kijkt hoogstens één keer per dag bij GitHub of er een nieuwe versie is.', versionNow: 'Dit is versie {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Feedback geven op GitHub', feedbackText: 'Opent een bericht op GitHub met alleen de naam en versie van dit programma, je browser en de taal al ingevuld. Je leest het na en verstuurt het zelf. Daarvoor heb je een GitHub-account nodig, en iedereen kan het bericht lezen.',
+    feedbackWhat: '**Wat gaat er mis, of wat mis je?**', feedbackBefore: '**Wat deed je vlak daarvoor?**', feedbackPublic: '_Iedereen kan dit lezen. Zet er geen zaakgegevens, namen of eigen bestanden in._',
+    feedbackLang: 'Nederlands', feedbackFile: 'geopend als bestand', feedbackWeb: 'geopend op een website',
+    progressOpen: 'Naar mijn voortgang', progressText: 'zet deze totalen op één pagina met die van de andere oefentools. Ze blijven in je browser.',
+    updateNew: 'Versie {v} staat klaar; je gebruikt {now}. Klik op Bijwerken en kies dit programmabestand om het te vervangen.',
+    updateInstall: 'Bijwerken', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Zoek nu', updateAuto: 'Elke dag automatisch naar updates zoeken', updatePage: 'Alle versies op GitHub',
+    updateBusy: 'Bezig met zoeken.', updateNone: 'Je hebt de nieuwste versie.', updateFail: 'Zoeken lukte niet. Controleer je internetverbinding of probeer het later opnieuw.',
+    updateSealed: 'Er is een bestand open, dus internet is geblokkeerd. Klik eerst op Leegmaken.',
+    updateSaved: 'Versie {v} staat bij je downloads. Open dat bestand; het oude kun je weggooien.', updateWriteFail: 'Vervangen lukte niet. Download versie {v} via Uitleg, Alle versies op GitHub.',
+    updateDone: 'Bijgewerkt naar versie {v}.', updateElsewhere: 'Versie {v} is opgeslagen, maar dit is nog het oude bestand. Open het nieuwe.',
+  },
+  en: {
+    other: 'Nederlands', help: 'Help', close: 'Close', clear: 'Clear', release: 'Release to open', limitsTitle: 'Keep in mind',
+    theme: 'Appearance', theme_system: 'Same as device', theme_light: 'Light', theme_dark: 'Dark',
+    networkTitle: 'Internet', networkSealed: 'Your files stay on your own computer. As soon as you open a file, the browser blocks every connection, until you click Clear.',
+    networkOther: 'The program gets data from: {hosts}.', networkUpdates: 'The downloaded program asks GitHub at most once a day whether there is a new version.', versionNow: 'This is version {v}.',
+    feedbackTitle: 'Feedback', feedbackOpen: 'Give feedback on GitHub', feedbackText: 'Opens a message on GitHub with only the name and version of this program, your browser and the language filled in. You read it and send it yourself. You need a GitHub account for that, and everyone can read the message.',
+    feedbackWhat: '**What goes wrong, or what is missing?**', feedbackBefore: '**What did you do just before that?**', feedbackPublic: '_Everyone can read this. Do not include case data, names or your own files._',
+    feedbackLang: 'English', feedbackFile: 'opened as a file', feedbackWeb: 'opened on a website',
+    progressOpen: 'To my progress', progressText: 'puts these totals on one page with those of the other practice tools. They stay in your browser.',
+    updateNew: 'Version {v} is ready; you are using {now}. Click Update and choose this program file to replace it.',
+    updateInstall: 'Update', updateLater: 'Later', updateTitle: 'Updates', updateCheck: 'Check now', updateAuto: 'Check for updates automatically every day', updatePage: 'All versions on GitHub',
+    updateBusy: 'Checking.', updateNone: 'You have the latest version.', updateFail: 'Checking failed. Check your internet connection or try again later.',
+    updateSealed: 'A file is open, so internet is blocked. Click Clear first.',
+    updateSaved: 'Version {v} is in your downloads. Open that file; you can delete the old one.', updateWriteFail: 'Replacing failed. Download version {v} through Help, All versions on GitHub.',
+    updateDone: 'Updated to version {v}.', updateElsewhere: 'Version {v} is saved, but this is still the old file. Open the new one.',
+  },
+};
+</script>
+<script>
+'use strict';
+// Shared by all tools made from the starter kit: files, tables, language, theme, storage and updates.
+// Keep changes for one tool in app.js, so that this file stays the same everywhere.
+
+// ---------- without a screen (also used by test.js) ----------
+const Kit = {
+  // Reads comma, semicolon or tab separated text, with quotes, into rows of cells.
+  parseCsv(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0].replace(/"[^"]*"/g, '');
+    const sep = [';', '\t', ','].map((s) => [first.split(s).length, s]).sort((a, b) => b[0] - a[0])[0][1];
+    const rows = [];
+    let row = [], cell = '', quoted = false;
+    const endRow = () => { row.push(cell); if (row.length > 1 || row[0].trim()) rows.push(row); row = []; cell = ''; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; endRow(); }
+      else cell += c;
+    }
+    if (cell || row.length) endRow();
+    return rows;
+  },
+  // Dutch Excel expects a semicolon and a decimal comma. Text that Excel would run as a formula gets an apostrophe.
+  toCsv(rows, lang) {
+    const nl = lang === 'nl', sep = nl ? ';' : ',';
+    const cell = (v) => {
+      if (typeof v === 'number') return nl ? String(v).replace('.', ',') : String(v);
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s) && Kit.number(s) === null) s = `'${s}`;
+      return /[";,\t\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    return '\uFEFF' + rows.map((r) => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  },
+  // '1.234,5', '1,234.5', '12,4' and '1e-3' become numbers; anything else becomes null.
+  // One separator is read as the decimal sign, so '1.234' is 1.234.
+  number(s) {
+    s = String(s).trim().replace(/[\s\u00a0\u202f]/g, '');
+    if (/^[+-]?\d{1,3}(\.\d{3})+,\d+$/.test(s) || /^[+-]?\d{1,3}(\.\d{3}){2,}$/.test(s)) s = s.replaceAll('.', '').replace(',', '.');
+    else if (/^[+-]?\d{1,3}(,\d{3})+\.\d+$/.test(s) || /^[+-]?\d{1,3}(,\d{3}){2,}$/.test(s)) s = s.replaceAll(',', '');
+    else s = s.replace(',', '.');
+    return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : null;
+  },
+  isNewer(a, b) { // is version a newer than version b?
+    const [x, y] = [a, b].map((v) => v.split('.').map(Number));
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i >= 0 && x[i] > y[i];
+  },
+};
+globalThis.Kit = Kit;
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+  // ---------- storage ----------
+  // All tools on svgbml.github.io share one storage, so every key starts with the name of the tool.
+  const recall = (key, fallback = null) => { try { return JSON.parse(localStorage.getItem(`${TOOL.id}:${key}`)) ?? fallback; } catch { return fallback; } };
+  const remember = (key, value) => { try { localStorage.setItem(`${TOOL.id}:${key}`, JSON.stringify(value)); return true; } catch { return false; } };
+
+  // ---------- language and theme ----------
+  let lang = recall('lang') || (navigator.language.startsWith('nl') ? 'nl' : 'en');
+  const all = (key) => TEXT[lang][key] ?? KIT_TEXT[lang][key];
+  const t = (key, vars = {}) => all(key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const num = (n, digits = 2) => (n === null ? '' : n.toLocaleString(lang === 'nl' ? 'nl-NL' : 'en-GB', { maximumFractionDigits: digits }));
+  const themes = ['system', 'light', 'dark'];
+  let theme = recall('theme', 'system');
+  function setTheme() {
+    if (theme === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+    $('theme').value = theme;
+  }
+  function renderText() {
+    document.documentElement.lang = lang;
+    document.title = t('app');
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+    $('lang').textContent = t('other');
+    $('lang').lang = lang === 'nl' ? 'en' : 'nl';
+    $('limits').replaceChildren(...all('limits').map((x) => el('li', {}, x)));
+    $('network').textContent = [TOOL.connect.length ? t('networkOther', { hosts: TOOL.connect.map((u) => new URL(u).host).join(', ') }) : t('networkSealed'), t('networkUpdates'), t('versionNow', { v: TOOL.version })].join(' ');
+    $('theme').replaceChildren(...themes.map((x) => el('option', { value: x }, t('theme_' + x))));
+    setTheme();
+    renderFeedback();
+    renderUpdate();
+    render(); // in app.js
+  }
+
+  // ---------- files ----------
+  function download(name, content, type = 'text/csv') {
+    const a = el('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  // UTF-8, or the older Windows encoding that Excel and many instruments still write.
+  async function readText(file) {
+    const bytes = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); }
+  }
+  // Calls open(files) for the file button and for files dropped anywhere in the window.
+  function onFiles(open) {
+    let depth = 0;
+    const hint = (on) => { $('hint').hidden = !on; };
+    const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+    $('files').onchange = async (e) => { const list = [...e.target.files]; e.target.value = ''; if (list.length) { seal(); await open(list); } };
+    addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; hint(true); });
+    addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; hint(false); } });
+    addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    addEventListener('drop', async (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; hint(false); const list = [...e.dataTransfer.files]; if (list.length) { seal(); await open(list); } });
+  }
+
+  // ---------- feedback ----------
+  // Fills in a new issue on GitHub. The person sees it there and sends it. Nothing from the person's files, answers or
+  // screen may go in here: only the name and version of the tool, the browser and the language.
+  function browserName(ua = navigator.userAgent) {
+    const [, name, v] = [['Edge', /Edg\w*\/(\d+)/], ['Opera', /OPR\/(\d+)/], ['Firefox', /(?:Firefox|FxiOS)\/(\d+)/], ['Chrome', /(?:Chrome|CriOS)\/(\d+)/], ['Safari', /Version\/(\d+).*Safari/]]
+      .map(([n, re]) => [re.test(ua), n, ua.match(re)?.[1]]).find(([ok]) => ok) ?? [];
+    const on = [['Android', /Android/], ['iPhone/iPad', /iPhone|iPad/], ['Windows', /Windows/], ['macOS', /Macintosh/], ['Linux', /Linux|CrOS/]].find(([, re]) => re.test(ua))?.[0];
+    return [name ? `${name} ${v}` : '?', on].filter(Boolean).join(', ');
+  }
+  function feedbackUrl() {
+    const facts = [`${TOOL.id} ${TOOL.version}`, browserName(), t('feedbackLang'), t(location.protocol === 'file:' ? 'feedbackFile' : 'feedbackWeb')];
+    const body = `${t('feedbackWhat')}\n\n\n\n${t('feedbackBefore')}\n\n\n\n${t('feedbackPublic')}\n\n---\n${facts.join('\n')}\n`;
+    return `https://github.com/svgbml/${TOOL.id}/issues/new?body=${encodeURIComponent(body)}`;
+  }
+  const feedbackBox = el('div', { id: 'feedback' }); // the kit makes this itself, so index.html needs nothing for it
+  function renderFeedback() {
+    feedbackBox.replaceChildren(el('h3', {}, t('feedbackTitle')), el('p', {}, t('feedbackText')),
+      el('p', {}, el('a', { href: feedbackUrl(), target: '_blank', rel: 'noreferrer' }, t('feedbackOpen'))));
+    if (!feedbackBox.isConnected) $('updates').before(feedbackBox);
+  }
+
+  // ---------- progress of practice tools ----------
+  // Puts a link after an element that opens the page with the results of all practice tools.
+  // parts: [[name nl, name en, right, total], ...] in whole numbers, counted since the results were last cleared.
+  // points: the numbers are points instead of questions. Call it each time the results are drawn; without results it hides.
+  // Leave out a total whose parts are in the list too, or answers count twice. The part after # is not sent to a server.
+  const bothNames = (key) => [TEXT.nl[key], TEXT.en[key]];
+  const progressBox = el('p', { id: 'progressLink' });
+  function showProgress(after, parts, points = false) {
+    const p = parts.filter((x) => x[3] > 0);
+    const code = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ v: 1, t: TOOL.id, k: points ? 'p' : 'n', p }))));
+    const href = `https://svgbml.github.io/#voortgang=${code.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+    progressBox.replaceChildren(el('a', { href, target: '_blank', rel: 'noreferrer' }, t('progressOpen')), ` ${t('progressText')}`);
+    progressBox.hidden = !p.length;
+    if (!progressBox.isConnected) after.after(progressBox);
+  }
+
+  // ---------- updates ----------
+  // The release workflow puts the newest program and latest.json on the branch "program".
+  // Only for the downloaded file: a page on the web is always the newest version.
+  const canUpdate = location.protocol === 'file:';
+  const source = `https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`;
+  const releases = `https://github.com/svgbml/${TOOL.id}/releases/latest`;
+  let updateState = null, newest = null, later = false, sealed = false; // newest: { version, bytes }, downloaded and checked
+  const get = async (name) => {
+    const r = await fetch(source + name, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error(r.status);
+    return r;
+  };
+  function renderUpdate() {
+    const vars = { v: newest?.version, now: TOOL.version };
+    $('update').hidden = !newest || later;
+    $('updateText').textContent = newest ? t(updateState === 'updateSaved' || updateState === 'updateWriteFail' ? updateState : 'updateNew', vars) : '';
+    $('updates').hidden = !canUpdate;
+    $('updateAuto').checked = recall('auto', true);
+    $('updateCheck').disabled = sealed || updateState === 'updateBusy';
+    $('updatePage').href = releases;
+    $('updateState').textContent = sealed && !newest ? t('updateSealed') : updateState ? t(updateState, vars) : '';
+  }
+  async function checkUpdate() {
+    updateState = 'updateBusy';
+    renderUpdate();
+    try {
+      const { version, sha256 } = await (await get('latest.json')).json();
+      if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('version');
+      remember('newest', version);
+      if (Kit.isNewer(version, TOOL.version)) {
+        const bytes = await (await get(`v${version}.html`)).arrayBuffer();
+        const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
+        if (hash !== sha256) throw new Error('incomplete download');
+        newest = { version, bytes };
+        later = false;
+        updateState = 'updateNew';
+      } else updateState = 'updateNone';
+    } catch { updateState = 'updateFail'; } // offline, no release yet, or an incomplete download
+    remember('checked', Date.now());
+    renderUpdate();
+  }
+  // Chrome and Edge can replace the program itself; other browsers save the new file as a download.
+  async function installUpdate() {
+    const { version, bytes } = newest;
+    if (!globalThis.showSaveFilePicker) {
+      download(TOOL.file, bytes, 'text/html');
+      updateState = 'updateSaved';
+      return renderUpdate();
+    }
+    try {
+      const own = decodeURIComponent(location.pathname.split('/').pop()) || TOOL.file;
+      const handle = await showSaveFilePicker({ id: 'program', startIn: 'downloads', suggestedName: own, types: [{ accept: { 'text/html': ['.html'] } }] });
+      const out = await handle.createWritable();
+      await out.write(bytes);
+      await out.close();
+      remember('installed', version);
+      location.reload(); // the same file, now with the new version in it
+    } catch (e) {
+      if (e.name === 'AbortError') return; // the person closed the window
+      updateState = 'updateWriteFail';
+      renderUpdate();
+    }
+  }
+  // After this the browser refuses every connection until the page is loaded again.
+  // onFiles calls it; call it yourself when private data comes in another way, such as typing or pasting.
+  function seal() {
+    if (sealed || TOOL.connect.length) return;
+    sealed = true;
+    document.head.append(el('meta', { httpEquiv: 'Content-Security-Policy', content: "connect-src 'none'" }));
+    renderUpdate();
+  }
+
+  // ---------- start ----------
+  // app.js calls this once, after it has defined render().
+  function start() {
+    $('lang').onclick = () => { lang = lang === 'nl' ? 'en' : 'nl'; remember('lang', lang); renderText(); };
+    $('theme').onchange = () => { theme = $('theme').value; remember('theme', theme); setTheme(); };
+    $('help').onclick = () => $('about').showModal();
+    $('clear').onclick = () => location.reload(); // empties everything and allows the update check again
+    $('updateCheck').onclick = checkUpdate;
+    $('updateInstall').onclick = installUpdate;
+    $('updateLater').onclick = () => { later = true; renderUpdate(); };
+    $('updateAuto').onchange = () => remember('auto', $('updateAuto').checked);
+    renderText();
+    const installed = recall('installed'); // set just before the restart after an update
+    if (installed) {
+      remember('installed', null);
+      $('status').textContent = installed === TOOL.version ? t('updateDone', { v: installed }) : t('updateElsewhere', { v: installed });
+      if (installed !== TOOL.version) return;
+    }
+    const known = recall('newest') || TOOL.version;
+    if (canUpdate && recall('auto', true) && (Date.now() - recall('checked', 0) > 864e5 || Kit.isNewer(known, TOOL.version))) checkUpdate();
+  }
+  Object.assign(globalThis, { $, el, recall, remember, t, num, download, readText, onFiles, seal, start, showProgress, bothNames });
+  Object.defineProperty(globalThis, 'lang', { get: () => lang });
+}
+</script>
+<script>
+'use strict';
+// Reads and writes TIFF, the format most microscope software exports and browsers cannot open.
+// Follows the TIFF 6.0 specification, plus the ways ImageJ and OME store the pixel size.
+const Tiff = {
+  isTiff: (b) => b.length > 8 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42 && b[3] === 0) || (b[0] === 0x4d && b[1] === 0x4d && b[2] === 0 && b[3] === 42)),
+  isBigTiff: (b) => b.length > 8 && ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 43) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 43)),
+
+  // Returns { layers, scale }. A layer is one picture in the file: a page, or one sample of a page with loose channels.
+  open(buffer) {
+    const v = new DataView(buffer), bytes = new Uint8Array(buffer);
+    if (Tiff.isBigTiff(bytes)) throw new TiffError('bigtiff');
+    if (!Tiff.isTiff(bytes)) throw new TiffError('broken');
+    const le = bytes[0] === 0x49, ifds = [], seen = new Set();
+    try {
+      for (let at = v.getUint32(4, le); at && !seen.has(at) && ifds.length < 5000;) {
+        seen.add(at);
+        const n = v.getUint16(at, le), tags = {};
+        for (let i = 0; i < n; i++) {
+          const p = at + 2 + i * 12, type = v.getUint16(p + 2, le), count = v.getUint32(p + 4, le);
+          const size = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4 }[type];
+          if (!size) continue;
+          const from = size * count <= 4 ? p + 8 : v.getUint32(p + 8, le);
+          if (from + size * count > buffer.byteLength) continue; // a damaged tag; a needed one is reported in read()
+          tags[v.getUint16(p, le)] = { type, count, from };
+        }
+        ifds.push(tags);
+        at = v.getUint32(at + 2 + n * 12, le);
+      }
+    } catch { if (!ifds.length) throw new TiffError('broken'); }
+    const file = { v, bytes, le };
+    const pages = ifds.filter((d) => !(Tiff.tag(file, d, 254, [0])[0] & 5)); // skip thumbnails and masks
+    if (!pages.length) throw new TiffError('broken');
+    const layers = pages.flatMap((d) => {
+      const spp = Tiff.tag(file, d, 277, [1])[0], photo = Tiff.tag(file, d, 262, [1])[0];
+      return photo <= 1 && spp > 1 && !d[338] ? Array.from({ length: spp }, (_, sample) => ({ d, sample })) : [{ d, sample: 0 }];
+    });
+    return { file, layers, scale: Tiff.scale(file, pages[0]) };
+  },
+
+  tag({ v, le }, d, id, fallback) {
+    const e = d[id];
+    if (!e) return fallback;
+    const { type, count, from } = e, out = [];
+    for (let i = 0; i < count; i++) {
+      if (type === 3) out.push(v.getUint16(from + i * 2, le));
+      else if (type === 4 || type === 13) out.push(v.getUint32(from + i * 4, le));
+      else if (type === 5) out.push(v.getUint32(from + i * 8, le) / v.getUint32(from + i * 8 + 4, le));
+      else out.push(v.getUint8(from + i));
+    }
+    return out;
+  },
+  text({ bytes }, d, id) {
+    const e = d[id];
+    if (!e) return '';
+    const raw = bytes.subarray(e.from, e.from + e.count);
+    let s;
+    try { s = new TextDecoder('utf-8', { fatal: true }).decode(raw); } catch { s = new TextDecoder('windows-1252').decode(raw); }
+    return s.replace(/\0+$/, '');
+  },
+
+  // Micrometres per pixel, and where that number came from. Null if the file does not say.
+  scale(file, d) {
+    const text = Tiff.text(file, d, 270), [x] = Tiff.tag(file, d, 282, [0]), [y] = Tiff.tag(file, d, 283, [x]), unit = Tiff.tag(file, d, 296, [2])[0];
+    const same = (a, b) => Math.abs(a - b) <= 0.005 * a;
+    const ok = (um, from) => (um > 0 && Number.isFinite(um) ? { um, from } : null);
+    if (/<OME[\s>]/.test(text)) {
+      const pixels = text.match(/<(?:\w+:)?Pixels\b[^>]*>/)?.[0] ?? '';
+      const at = (k) => pixels.match(new RegExp(`\\b${k}\\s*=\\s*["']([^"']*)["']`))?.[1];
+      const size = (k) => Number(at(k)) * (Tiff.micrometres(at(k + 'Unit') ?? 'µm') ?? NaN);
+      const [sx, sy] = [size('PhysicalSizeX'), size('PhysicalSizeY')];
+      return at('PhysicalSizeX') && (at('PhysicalSizeY') === undefined || same(sx, sy)) ? ok(sx, 'ome') : null;
+    }
+    if (/^ImageJ=/.test(text)) {
+      const u = Tiff.micrometres(text.match(/^unit=(.*)$/m)?.[1] ?? '');
+      return u && x && same(x, y) ? ok(u / x, 'imagej') : null;
+    }
+    // Without a known program, the resolution is usually a printing setting such as 72 or 300 dpi.
+    // Above 2540 dpi (10 µm per pixel) it can hardly be that, so then it is offered, with the request to check it.
+    const um = unit === 3 ? 1e4 / x : unit === 2 ? 25400 / x : NaN;
+    return um < 10 && same(x, y) ? ok(um, 'resolution') : null;
+  },
+  micrometres(unit) {
+    const u = unit.trim().replace(/\\u00[bB]5/g, 'µ').replace(/&#(?:181|x0*b5|956|x0*3bc);/gi, 'µ').replace(/μ/g, 'µ').toLowerCase();
+    return { µm: 1, um: 1, micron: 1, microns: 1, micrometer: 1, micrometre: 1, nm: 1e-3, nanometer: 1e-3, mm: 1e3, millimeter: 1e3, cm: 1e4, m: 1e6, inch: 25400, in: 25400, å: 1e-4 }[u] ?? null;
+  },
+
+  // Returns { w, h, channels: 1 or 3, data, bits, float }. White is always the highest number.
+  async read({ file, layers }, index) {
+    const { d, sample } = layers[index], tag = (id, f) => Tiff.tag(file, d, id, f), { le } = file;
+    const [w] = tag(256, [0]), [h] = tag(257, [0]), bitsAll = tag(258, [1]), bits = bitsAll[0], compression = tag(259, [1])[0], photo = tag(262, [1])[0];
+    const spp = tag(277, [1])[0], planar = tag(284, [1])[0] === 2, predictor = tag(317, [1])[0], format = tag(339, [1])[0];
+    if (!w || !h) throw new TiffError('broken');
+    if (![1, 5, 8, 32773, 32946].includes(compression)) throw new TiffError('compression');
+    if (![0, 1, 2, 3].includes(photo) || (photo === 2 && spp < 3) || bitsAll.some((b) => b !== bits) || (format === 2)) throw new TiffError('kind');
+    const float = format === 3;
+    if (!(float ? bits === 32 : bits === 8 || bits === 16 || bits === 32) || (photo === 3 && bits > 16)) throw new TiffError('bits');
+    if (![1, 2].includes(predictor) || (predictor === 2 && float) || (predictor === 2 && bits === 32)) throw new TiffError('compression');
+    if (w > 16384 || h > 16384 || w * h > 2e8) throw new TiffError('large');
+
+    const tiled = !!d[322], tw = tiled ? tag(322)[0] : w, th = tiled ? tag(323)[0] : Math.min(tag(278, [h])[0], h);
+    const starts = tag(tiled ? 324 : 273), counts = tag(tiled ? 325 : 279, null);
+    if (!starts || !tw || !th) throw new TiffError('broken');
+    const across = Math.ceil(w / tw), down = Math.ceil(h / th), each = planar ? 1 : spp, B = bits / 8;
+    const channels = photo === 2 ? 3 : 1, picks = channels === 3 ? [0, 1, 2] : [sample];
+    const Type = float ? Float32Array : bits === 8 ? Uint8Array : bits === 16 ? Uint16Array : Uint32Array;
+    const data = new Type(w * h * channels);
+    for (let plane = 0; plane < (planar ? spp : 1); plane++) {
+      if (planar && !picks.includes(plane)) continue;
+      for (let k = 0; k < across * down; k++) {
+        const i = plane * across * down + k, x0 = (k % across) * tw, y0 = Math.floor(k / across) * th;
+        const rows = tiled ? th : Math.min(th, h - y0), rowBytes = tw * each * B, need = rows * rowBytes;
+        const size = counts ? counts[i] : need;
+        if (starts[i] === undefined || starts[i] + (compression === 1 ? Math.max(size, need) : 0) > file.bytes.length) throw new TiffError('broken');
+        let raw = file.bytes.subarray(starts[i], starts[i] + size);
+        if (compression === 1) raw = file.bytes.subarray(starts[i], starts[i] + need);
+        else if (compression === 5) raw = Tiff.lzw(raw, need);
+        else if (compression === 32773) raw = Tiff.packBits(raw, need);
+        else raw = await Tiff.inflate(raw, need);
+        const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+        const at = float ? (p) => view.getFloat32(p, le) : bits === 8 ? (p) => raw[p] : bits === 16 ? (p) => view.getUint16(p, le) : (p) => view.getUint32(p, le);
+        const row = new Type(tw * each), mask = 2 ** bits - 1;
+        for (let y = 0; y < rows && y0 + y < h; y++) {
+          for (let n = 0; n < row.length; n++) row[n] = at(y * rowBytes + n * B);
+          if (predictor === 2) for (let n = each; n < row.length; n++) row[n] = (row[n] + row[n - each]) & mask;
+          for (let x = 0; x < tw && x0 + x < w; x++) {
+            const to = ((y0 + y) * w + x0 + x) * channels;
+            if (planar) data[to + (channels === 3 ? plane : 0)] = row[x];
+            else for (let c = 0; c < channels; c++) data[to + c] = row[x * each + picks[c]];
+          }
+        }
+      }
+    }
+    if (photo === 3) return Tiff.palette(data, w, h, tag(320, []));
+    if (photo === 0) { const top = float ? data.reduce((a, b) => Math.max(a, b), -Infinity) : 2 ** bits - 1; for (let i = 0; i < data.length; i++) data[i] = top - data[i]; }
+    return { w, h, channels, data, bits, float };
+  },
+  palette(index, w, h, map) {
+    const n = map.length / 3, data = new Uint8Array(w * h * 3);
+    if (!n) throw new TiffError('broken');
+    // Some programs store the colours as 0 to 255 instead of 0 to 65535.
+    const shift = map.some((x) => x > 255) ? 8 : 0;
+    for (let i = 0; i < index.length; i++) for (let c = 0; c < 3; c++) data[i * 3 + c] = map[index[i] + c * n] >> shift;
+    return { w, h, channels: 3, data, bits: 8, float: false };
+  },
+
+  async inflate(raw, need) {
+    const out = new Uint8Array(need);
+    let at = 0;
+    try {
+      const reader = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+      for (let r; at < need && !(r = await reader.read()).done;) { const part = r.value.subarray(0, need - at); out.set(part, at); at += part.length; }
+      reader.cancel().catch(() => {});
+    } catch { /* bytes after the picture data give an error too; only a shortage is a problem */ }
+    if (at < need) throw new TiffError('broken');
+    return out;
+  },
+  packBits(raw, need) {
+    const out = new Uint8Array(need);
+    let at = 0;
+    for (let i = 0; i < raw.length && at < need;) {
+      const n = (raw[i++] << 24) >> 24;
+      if (n >= 0) { out.set(raw.subarray(i, i + Math.min(n + 1, need - at)), at); i += n + 1; at += n + 1; }
+      else if (n !== -128) { out.fill(raw[i++], at, Math.min(at + 1 - n, need)); at += 1 - n; }
+    }
+    if (at < need) throw new TiffError('broken');
+    return out;
+  },
+  lzw(raw, need) {
+    const out = new Uint8Array(need), prefix = new Uint16Array(4097), last = new Uint8Array(4097), length = new Uint16Array(4097);
+    for (let i = 0; i < 256; i++) { last[i] = i; length[i] = 1; }
+    let at = 0, next = 258, width = 9, old = -1, bits = 0, have = 0;
+    const write = (code) => { // writes the bytes of a code and returns the first one
+      const n = length[code];
+      let c = code;
+      for (let i = n - 1; i >= 0; i--) { if (at + i < need) out[at + i] = last[c]; if (i) c = prefix[c]; }
+      at += n;
+      return last[c];
+    };
+    for (let i = 0; at < need;) {
+      while (have < width && i < raw.length) { bits = ((bits << 8) | raw[i++]) & 0xffffff; have += 8; }
+      if (have < width) break;
+      const code = (bits >> (have - width)) & ((1 << width) - 1);
+      have -= width;
+      if (code === 257) break;
+      if (code === 256) { next = 258; width = 9; old = -1; continue; }
+      if (old < 0) { if (code > 255) throw new TiffError('broken'); write(code); }
+      else {
+        if (code > next || next > 4096) throw new TiffError('broken');
+        prefix[next] = old;
+        length[next] = length[old] + 1;
+        if (code < next) last[next] = write(code);
+        else { let c = old; while (length[c] > 1) c = prefix[c]; last[next] = last[c]; write(code); }
+        next++;
+      }
+      old = code;
+      width = next >= 2047 ? 12 : next >= 1023 ? 11 : next >= 511 ? 10 : 9;
+    }
+    if (at < need) throw new TiffError('broken');
+    return out;
+  },
+
+  // An uncompressed RGB file with its resolution, from RGBA pixels.
+  write(rgba, w, h, dpi) {
+    const head = 8 + 2 + 12 * 12 + 4 + 6 + 16, size = w * h * 3, buffer = new ArrayBuffer(head + size), v = new DataView(buffer), out = new Uint8Array(buffer);
+    const extra = 8 + 2 + 12 * 12 + 4;
+    v.setUint16(0, 0x4949); v.setUint16(2, 42, true); v.setUint32(4, 8, true); v.setUint16(8, 12, true);
+    [[256, 4, 1, w], [257, 4, 1, h], [258, 3, 3, extra], [259, 3, 1, 1], [262, 3, 1, 2], [273, 4, 1, head], [277, 3, 1, 3], [278, 4, 1, h], [279, 4, 1, size], [282, 5, 1, extra + 6], [283, 5, 1, extra + 14], [296, 3, 1, 2]]
+      .forEach(([id, type, count, value], i) => { const p = 10 + i * 12; v.setUint16(p, id, true); v.setUint16(p + 2, type, true); v.setUint32(p + 4, count, true); v.setUint32(p + 8, value, true); });
+    for (let i = 0; i < 3; i++) v.setUint16(extra + i * 2, 8, true);
+    for (const p of [extra + 6, extra + 14]) { v.setUint32(p, dpi, true); v.setUint32(p + 4, 1, true); }
+    for (let i = 0, p = head; i < w * h * 4; i += 4) { out[p++] = rgba[i]; out[p++] = rgba[i + 1]; out[p++] = rgba[i + 2]; }
+    return buffer;
+  },
+};
+class TiffError extends Error { constructor(code) { super(code); this.code = code; } }
+globalThis.Tiff = Tiff;
+globalThis.TiffError = TiffError;
+</script>
+<script>
+'use strict';
+// Finds the gel and blot images in a figure, the bands in them and the text around them, and checks those.
+// Works on { w, h, v, max }: grey values as numbers, where max is white. No screen needed.
+const LIMITS = { space: 6, tight: 2, dpi: 300, sizes: 2, clipped: 0.1, spike: 6, emptyBackground: 0.5 };
+
+const Check = {
+  // ---------- pictures ----------
+  gray({ w, h, channels, data, bits, float }) { // from tiff.js, or RGBA from the browser (channels 4, on white)
+    const v = new Float32Array(w * h);
+    if (channels === 1) v.set(data);
+    else for (let i = 0, p = 0; i < v.length; i++, p += channels) {
+      const l = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+      v[i] = channels === 4 ? l * data[p + 3] / 255 + 255 - data[p + 3] : l;
+    }
+    let max = 2 ** (bits ?? 8) - 1, step = 1;
+    if (float) { // no fixed white: use the range of the file
+      let low = Infinity, high = -Infinity;
+      for (const x of v) if (Number.isFinite(x)) { low = Math.min(low, x); high = Math.max(high, x); }
+      for (let i = 0; i < v.length; i++) v[i] = Number.isFinite(v[i]) ? v[i] - low : 0;
+      max = high - low || 1; step = 0;
+    }
+    return { w, h, v, max, step, colour: channels > 1 && !float ? { data, channels } : null };
+  },
+  percentile(list, p) { const s = Float32Array.from(list).sort(); return s.length ? s[Math.min(s.length - 1, Math.floor(p * s.length))] : 0; },
+
+  // The figure has white paper around the pictures, or it is one bare photo.
+  hasPaper({ w, h, v, max }) {
+    let white = 0, n = 0;
+    const see = (x, y) => { n++; if (v[y * w + x] >= 0.97 * max) white++; };
+    for (let x = 0; x < w; x++) { see(x, 0); see(x, h - 1); }
+    for (let y = 0; y < h; y++) { see(0, y); see(w - 1, y); }
+    return white / n >= 0.6;
+  },
+
+  // Connected areas of a mask, as boxes with the list of pixels.
+  areas(mask, w, h) {
+    const seen = new Uint8Array(w * h), stack = [], out = [];
+    for (let s = 0; s < mask.length; s++) {
+      if (!mask[s] || seen[s]) continue;
+      const px = [];
+      let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      seen[s] = 1; stack.push(s);
+      while (stack.length) {
+        const i = stack.pop(), x = i % w, y = (i - x) / w;
+        px.push(i);
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
+          const j = yy * w + xx;
+          if (mask[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      out.push({ x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, px });
+    }
+    return out;
+  },
+
+  // Boxes of the pictures in a figure. Without white paper around it, the whole image is one.
+  panels(img) {
+    if (!Check.hasPaper(img)) return [{ x: 0, y: 0, w: img.w, h: img.h }];
+    const f = Math.max(1, Math.ceil(Math.max(img.w, img.h) / 2500)), W = Math.floor(img.w / f), H = Math.floor(img.h / f), mask = new Uint8Array(W * H);
+    const paper = 0.97 * img.max;
+    for (let y = 0; y < H * f; y++) for (let x = 0; x < W * f; x++) if (img.v[y * img.w + x] < paper) mask[Math.floor(y / f) * W + Math.floor(x / f)] = 1;
+    const found = [];
+    for (const a of Check.areas(mask, W, H)) {
+      if (a.w < Math.max(24 / f, 0.05 * W) || a.h < Math.max(10 / f, 0.01 * H)) continue;
+      // Size marks that touch the picture stick out of it: cut off rows and columns that are mostly paper.
+      let x0 = a.x, x1 = a.x + a.w - 1, y0 = a.y, y1 = a.y + a.h - 1;
+      for (let again = 0; again < 2; again++) {
+        const cols = new Uint32Array(W), rows = new Uint32Array(H);
+        for (const i of a.px) { const x = i % W, y = (i - x) / W; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { cols[x]++; rows[y]++; } }
+        while (x0 < x1 && cols[x0] < 0.5 * (y1 - y0 + 1)) x0++;
+        while (x1 > x0 && cols[x1] < 0.5 * (y1 - y0 + 1)) x1--;
+        while (y0 < y1 && rows[y0] < 0.5 * (x1 - x0 + 1)) y0++;
+        while (y1 > y0 && rows[y1] < 0.5 * (x1 - x0 + 1)) y1--;
+      }
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (w < Math.max(24 / f, 0.05 * W) || h < Math.max(10 / f, 0.01 * H)) continue;
+      const left = new Int32Array(H).fill(W), right = new Int32Array(H).fill(-1);
+      for (const i of a.px) { const x = i % W, y = (i - x) / W; if (x >= x0 && x <= x1) { left[y] = Math.min(left[y], x); right[y] = Math.max(right[y], x); } }
+      let filled = 0;
+      for (let y = y0; y <= y1; y++) if (right[y] >= 0) filled += right[y] - left[y] + 1;
+      if (filled < 0.9 * w * h) continue; // not a rectangle: a loose band, a drawing or large text
+      // The inside may only be mostly paper if there is a frame around it; otherwise it is a line of text or a table.
+      const rows = new Uint32Array(H), cols = new Uint32Array(W);
+      let ink = 0;
+      for (const i of a.px) { const x = i % W, y = (i - x) / W; if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { ink++; rows[y]++; cols[x]++; } }
+      const framed = Math.min(rows[y0], rows[y1]) > 0.9 * w && Math.min(cols[x0], cols[x1]) > 0.9 * h;
+      if (ink < 0.75 * w * h && !framed) continue;
+      const box = { x: x0 * f, y: y0 * f, w: w * f, h: h * f };
+      const part = Check.sample(img, box);
+      if (Check.percentile(part, 0.97) - Check.percentile(part, 0.03) <= 0.012 * img.max) continue; // an even block, such as a bar in a graph
+      if (Check.manyColours(img, box)) continue; // a heat map, drawing or merged fluorescence picture
+      found.push(...Check.strips(img, box));
+    }
+    const inside = (a, b) => a !== b && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+    return Check.order(found.filter((a) => !found.some((b) => inside(a, b))));
+  },
+  // A gel can have one colour, such as Coomassie blue, but not several at once.
+  manyColours({ w: W, colour }, { x, y, w, h }) {
+    if (!colour) return false;
+    const s = Math.max(1, Math.floor(Math.sqrt(w * h / 10000)));
+    let n = 0, coloured = 0, a = 0, b = 0;
+    for (let yy = y; yy < y + h; yy += s) for (let xx = x; xx < x + w; xx += s) {
+      const p = (yy * W + xx) * colour.channels, r = colour.data[p], g = colour.data[p + 1], c = colour.data[p + 2], u = r - (g + c) / 2, v = 0.866 * (g - c), size = Math.hypot(u, v);
+      n++;
+      if (Math.max(r, g, c) - Math.min(r, g, c) > 50) { coloured++; a += u / size; b += v / size; }
+    }
+    return coloured > 0.08 * n && Math.hypot(a, b) / coloured < 0.85; // 1 = all the same hue
+  },
+  sample(img, { x, y, w, h }) {
+    const s = Math.max(1, Math.floor(Math.sqrt(w * h / 20000))), out = [];
+    for (let yy = y; yy < y + h; yy += s) for (let xx = x; xx < x + w; xx += s) out.push(img.v[yy * img.w + xx]);
+    return out;
+  },
+  order(boxes) { // reading order: rows from top to bottom, each from left to right
+    const rows = [];
+    for (const b of [...boxes].sort((a, c) => a.y - c.y)) {
+      const row = rows.find((r) => b.y < r[0].y + 0.5 * r[0].h);
+      if (row) row.push(b); else rows.push([b]);
+    }
+    return rows.flatMap((r) => r.sort((a, b) => a.x - b.x));
+  },
+
+  // Strips that share one frame are cut apart at the lines between them.
+  strips(img, { x, y, w, h }) {
+    const middle = Check.percentile(Check.sample(img, { x, y, w, h }), 0.5), out = [];
+    const isLine = (yy) => {
+      const row = img.v.subarray(yy * img.w + x, yy * img.w + x + w), mean = row.reduce((a, b) => a + b, 0) / w;
+      return Math.abs(mean - middle) > 0.2 * img.max && row.reduce((n, v) => n + (Math.abs(v - mean) < 0.12 * img.max ? 1 : 0), 0) > 0.96 * w;
+    };
+    let from = null;
+    for (let yy = y; yy <= y + h; yy++) {
+      const line = yy === y + h || isLine(yy);
+      if (!line && from === null) from = yy;
+      if (line && from !== null) { if (yy - from >= Math.max(8, 0.01 * img.h)) out.push({ x, y: from, w, h: yy - from }); from = null; }
+    }
+    return out.length > 1 ? out : [{ x, y, w, h }];
+  },
+  // The box without a drawn frame around it.
+  inner(img, box) {
+    let { x, y, w, h } = box;
+    const middle = Check.percentile(Check.sample(img, box), 0.5), most = Math.max(2, Math.min(12, Math.round(0.08 * Math.min(w, h))));
+    const line = (n, at) => { // almost one even colour that differs clearly from the picture
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += at(i);
+      const mean = sum / n;
+      let same = 0;
+      for (let i = 0; i < n; i++) if (Math.abs(at(i) - mean) < 0.08 * img.max) same++;
+      return same > 0.95 * n && Math.abs(mean - middle) > 0.2 * img.max;
+    };
+    const at = (xx, yy) => img.v[yy * img.w + xx];
+    const cut = (test, step) => { let last = 0; for (let k = 0; k < most; k++) if (test(k)) last = k + 1; if (last) step(last + 1); };
+    cut((k) => line(w, (i) => at(x + i, y + k)), (n) => { y += n; h -= n; });
+    cut((k) => line(w, (i) => at(x + i, y + h - 1 - k)), (n) => { h -= n; });
+    cut((k) => line(h, (i) => at(x + k, y + i)), (n) => { x += n; w -= n; });
+    cut((k) => line(h, (i) => at(x + w - 1 - k, y + i)), (n) => { w -= n; });
+    return w > 8 && h > 4 ? { x, y, w, h } : { ...box };
+  },
+
+  // ---------- bands ----------
+  // Lowest or highest value in a window around each point of a line.
+  slide(a, half, high) {
+    const n = a.length, out = new Float32Array(n), q = new Int32Array(n);
+    let head = 0, tail = 0, next = 0;
+    for (let i = 0; i < n; i++) {
+      while (next < n && next <= i + half) { while (tail > head && (high ? a[q[tail - 1]] <= a[next] : a[q[tail - 1]] >= a[next])) tail--; q[tail++] = next++; }
+      while (q[head] < i - half) head++;
+      out[i] = a[q[head]];
+    }
+    return out;
+  },
+  open(a, size) { const half = Math.max(1, Math.round(size / 2)); return Check.slide(Check.slide(a, half, false), half, true); },
+
+  // dark: true for dark bands on a light background, false for light bands, undefined to decide here.
+  bands(img, box, dark) {
+    const r = Check.inner(img, box), f = Math.max(1, Math.ceil(Math.max(r.w, r.h) / 900)), W = Math.max(1, Math.floor(r.w / f)), H = Math.max(1, Math.floor(r.h / f));
+    const a = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0;
+      for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) s += img.v[(r.y + y * f + j) * img.w + r.x + x * f + i];
+      a[y * W + x] = s / (f * f);
+    }
+    if (dark === undefined) { const m = Check.percentile(a, 0.5); dark = m - Check.percentile(a, 0.005) >= Check.percentile(a, 0.995) - m; }
+    const none = { inner: r, dark, bands: [], rows: [] };
+    if (W < 8 || H < 4) return none;
+
+    // Signal: high in a band, whatever the direction. Smoothed a little against noise.
+    const top = Check.percentile(a, dark ? 1 : 0), raw = a.map((x) => (dark ? top - x : x - top)), sig = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0, n = 0;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(H - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(W - 1, x + 1); xx++) { s += raw[yy * W + xx]; n++; }
+      sig[y * W + x] = s / n;
+    }
+    const steps = [];
+    for (let i = 1; i < sig.length; i += 1 + Math.floor(sig.length / 40000)) if (i % W) steps.push(Math.abs(sig[i] - sig[i - 1]));
+    const noise = Check.percentile(steps, 0.5) * 1.5;
+
+    // Background: what remains after removing everything narrower than a lane or shorter than a band, in either direction.
+    const base = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) base.set(Check.open(sig.subarray(y * W, y * W + W), 0.4 * W), y * W);
+    const col = new Float32Array(H);
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) col[y] = sig[y * W + x];
+      const o = Check.open(col, 0.6 * H);
+      for (let y = 0; y < H; y++) base[y * W + x] = Math.min(base[y * W + x], o[y]);
+    }
+    for (let i = 0; i < sig.length; i++) sig[i] -= base[i];
+    const rest = Check.percentile(sig, 0.2);
+    for (let i = 0; i < sig.length; i++) sig[i] -= rest;
+    const peak = Check.percentile(sig, 0.998);
+    if (peak < Math.max(6 * noise, 0.03 * img.max)) return none;
+
+    const least = Math.max(4 * noise, 0.1 * peak), mask = sig.map((s) => (s > least ? 1 : 0)), bands = [];
+    for (const c of Check.areas(Uint8Array.from(mask), W, H).flatMap((area) => Check.split(area, sig, W))) {
+      if (c.w < Math.max(4, 0.015 * W) || c.h < 2 || c.px.length < 0.4 * c.w * Math.min(c.h, 3)) continue;
+      // The profile from top to bottom through the middle of this area; one area can hold several bands.
+      const xa = c.x + Math.floor(0.2 * c.w), xb = Math.max(xa + 1, c.x + Math.ceil(0.8 * c.w)), p = new Float32Array(H);
+      for (let y = 0; y < H; y++) { let s = 0; for (let x = xa; x < xb; x++) s += sig[y * W + x]; p[y] = s / (xb - xa); }
+      const tops = Check.peaks(p, c.y, c.y + c.h - 1, 0.25);
+      for (const [k, y] of tops.entries()) {
+        if (p[y] < least) continue;
+        const low = (from, to) => { let m = from; for (let i = from; i <= to; i++) if (p[i] < p[m]) m = i; return m; };
+        const up = k ? low(tops[k - 1], y) : 0, down = k < tops.length - 1 ? low(y, tops[k + 1]) : H - 1;
+        let y0 = y, y1 = y;
+        while (y0 > up && p[y0 - 1] > 0.25 * p[y]) y0--;
+        while (y1 < down && p[y1 + 1] > 0.25 * p[y]) y1++;
+        if ((y1 - y0 + 1) > 1.5 * c.w && y1 - y0 > 0.2 * H) continue; // a streak or smear
+        const cut = [p[0] > 0.5 * p[y] && y0 === 0 && 'top', p[H - 1] > 0.5 * p[y] && y1 === H - 1 && 'bottom'].filter(Boolean);
+        bands.push({ x: r.x + c.x * f, y: r.y + y0 * f, w: c.w * f, h: (y1 - y0 + 1) * f, mid: r.y + (y + 0.5) * f, signal: p[y], cut });
+      }
+    }
+    for (const b of bands) b.clipped = Check.clipped(img, b, dark);
+    return { inner: r, dark, bands, rows: Check.rows(bands) };
+  },
+  // Bands in lanes next to each other can touch: cut the area where the signal dips between them.
+  split(area, sig, W) {
+    const sum = new Float32Array(area.w), half = Math.max(1, Math.round(0.01 * W));
+    for (const i of area.px) sum[i % W - area.x] += sig[i];
+    const p = sum.map((_, i) => { const part = sum.subarray(Math.max(0, i - half), i + half + 1); return part.reduce((a, b) => a + b, 0) / part.length; });
+    const tops = Check.peaks(p, 0, area.w - 1, 0.35);
+    if (tops.length < 2) return [area];
+    const cuts = tops.slice(1).map((b, k) => { let m = tops[k]; for (let i = m; i <= b; i++) if (p[i] < p[m]) m = i; return m; });
+    return [0, ...cuts].map((from, k) => {
+      const to = cuts[k] ?? area.w, px = area.px.filter((i) => i % W - area.x >= from && i % W - area.x < to), ys = px.map((i) => Math.floor(i / W));
+      const y0 = ys.reduce((a, b) => Math.min(a, b), Infinity), y1 = ys.reduce((a, b) => Math.max(a, b), 0);
+      return { x: area.x + from, y: y0, w: to - from, h: y1 - y0 + 1, px };
+    }).filter((a) => a.px.length);
+  },
+  // Highest points of a profile that rise clearly above the valleys next to them.
+  peaks(p, from, to, rise) {
+    const tops = [];
+    for (let i = from; i <= to; i++) {
+      const last = tops.at(-1);
+      if (last === undefined) { tops.push(i); continue; }
+      let valley = Infinity;
+      for (let k = last; k <= i; k++) valley = Math.min(valley, p[k]);
+      if (p[last] - valley > rise * p[last] && p[i] - valley > rise * p[i] && p[i] > 0.1 * p[last]) tops.push(i);
+      else if (p[i] > p[last]) tops[tops.length - 1] = i;
+    }
+    return tops;
+  },
+  // The part of a band that is stuck at one darkest (or lightest) value. In a band that is not clipped
+  // the values near the extreme thin out gradually; in a clipped one they pile up at the end.
+  clipped(img, b, dark) {
+    const vals = [];
+    for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) { const v = img.v[y * img.w + x]; vals.push(dark ? img.max - v : v); }
+    const end = vals.reduce((m, x) => Math.max(m, x), 0), low = Check.percentile(vals, 0.02), g = Math.max(3 * (img.max === 255 ? 1 : 0), 0.015 * (end - low), img.step);
+    if (end - low < 4 * g) return 0;
+    let stuck = 0, near = 0, all = 0;
+    for (const x of vals) { if (x > low + 0.25 * (end - low)) all++; if (x > end - g) stuck++; else if (x > end - 4 * g) near++; }
+    const share = stuck / all;
+    return share >= LIMITS.clipped && stuck >= 12 && stuck > LIMITS.spike * near / 3 ? share : 0;
+  },
+  // Bands at the same height. The first row is the one with the most signal: the likely band of interest.
+  rows(bands) {
+    const rows = [];
+    for (const b of [...bands].sort((p, q) => q.signal * q.w - p.signal * p.w)) {
+      const row = rows.find((r) => Math.abs(r.mid - b.mid) < 0.6 * Math.max(r.h, b.h));
+      if (row) { row.bands.push(b); row.h = Check.percentile(row.bands.map((q) => q.h), 0.5); } else rows.push({ mid: b.mid, h: b.h, bands: [b] });
+    }
+    const weight = (r) => r.bands.reduce((s, b) => s + b.signal * b.w, 0);
+    return rows.sort((a, b) => weight(b) - weight(a));
+  },
+  // Free space above and below a row, counted in the height of its bands.
+  space({ inner, rows }, target) {
+    if (!rows.length) return null;
+    const row = target === undefined ? rows[0] : rows.reduce((a, b) => (Math.abs(b.mid - target) < Math.abs(a.mid - target) ? b : a));
+    const y0 = Math.min(...row.bands.map((b) => b.y)), y1 = Math.max(...row.bands.map((b) => b.y + b.h));
+    return { row, above: Math.max(0, y0 - inner.y) / row.h, below: Math.max(0, inner.y + inner.h - y1) / row.h };
+  },
+  // Share of the background that is pure white (behind dark bands) or pure black (behind light bands).
+  emptyBackground(img, { inner: r, dark, bands }) {
+    const s = Math.max(1, Math.floor(Math.sqrt(r.w * r.h / 40000)));
+    let n = 0, empty = 0;
+    for (let y = r.y; y < r.y + r.h; y += s) for (let x = r.x; x < r.x + r.w; x += s) {
+      if (bands.some((b) => x >= b.x - 2 && x < b.x + b.w + 2 && y >= b.y - b.h && y < b.y + 2 * b.h)) continue;
+      const v = img.v[y * img.w + x] / img.max;
+      n++; if (dark ? v >= 0.99 : v <= 0.01) empty++;
+    }
+    return n > 50 ? empty / n : 0;
+  },
+
+  // ---------- text around the pictures ----------
+  // Loose pieces of text on the paper, as boxes. It does not read them.
+  texts(img, panels) {
+    const { w, h, v, max } = img, mask = new Uint8Array(w * h);
+    if (panels.length === 1 && panels[0].w === w && panels[0].h === h) return { size: 0, lines: [] };
+    for (let i = 0; i < mask.length; i++) mask[i] = v[i] < 0.7 * max ? 1 : 0;
+    for (const p of panels) for (let y = Math.max(0, p.y - 2); y < Math.min(h, p.y + p.h + 2); y++) mask.fill(0, y * w + Math.max(0, p.x - 2), y * w + Math.min(w, p.x + p.w + 2));
+    const parts = Check.areas(mask, w, h).filter((c) => c.w < 0.3 * w && c.h < 0.3 * h && c.px.length > 3).map(({ x, y, w: cw, h: ch }) => ({ x, y, w: cw, h: ch }));
+    const tall = parts.filter((c) => c.h >= 5);
+    if (!tall.length) return { size: 0, lines: [] };
+    const size = Check.percentile(tall.map((c) => c.h), 0.5), lines = [];
+    for (const c of tall.filter((p) => p.h >= 0.45 * size && p.w <= 8 * p.h).slice(0, 5000).sort((p, q) => p.x - q.x)) {
+      const l = lines.find((q) => c.x - (q.x + q.w) < 0.9 * size && c.x + c.w > q.x && Math.min(q.y + q.h, c.y + c.h) - Math.max(q.y, c.y) > 0.4 * Math.min(q.h, c.h));
+      if (!l) { lines.push({ ...c }); continue; }
+      const x1 = Math.max(l.x + l.w, c.x + c.w), y1 = Math.max(l.y + l.h, c.y + c.h);
+      l.x = Math.min(l.x, c.x); l.y = Math.min(l.y, c.y); l.w = x1 - l.x; l.h = y1 - l.y;
+    }
+    return { size, lines };
+  },
+  // Which text stands left, right, above and below each picture. Text between two pictures goes to the nearest one.
+  labels(img, panels) {
+    const { size, lines } = Check.texts(img, panels), out = panels.map(() => ({ left: [], right: [], above: [], below: [] }));
+    for (const l of lines) {
+      const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+      let best = null;
+      panels.forEach((p, i) => {
+        const beside = cy > p.y - size && cy < p.y + p.h + size, over = cx > p.x && cx < p.x + p.w;
+        const options = [beside && ['left', p.x - l.x - l.w], beside && ['right', l.x - p.x - p.w], over && ['above', p.y - l.y - l.h], over && ['below', l.y - p.y - p.h]];
+        for (const o of options) if (o && o[1] >= -3 && o[1] <= Math.max(8 * size, 0.06 * img.w) && (!best || o[1] < best.d)) best = { d: o[1], i, side: o[0] };
+      });
+      if (best) out[best.i][best.side].push(l);
+    }
+    const heights = (list) => { const at = []; for (const l of list) { const c = l.y + l.h / 2; if (!at.some((y) => Math.abs(y - c) < 0.7 * size)) at.push(c); } return at.length; };
+    const own = out.map((o, i) => {
+      const lanes = (list) => list.length > 1 || list.some((l) => l.w > 0.1 * panels[i].w);
+      return { ...o, sizes: Math.max(heights(o.left), heights(o.right)), sides: (o.left.length ? 1 : 0) + (o.right.length ? 1 : 0), lanes: lanes(o.above) || lanes(o.below), from: null, sideFrom: null };
+    });
+    // Strips under each other share the lane names; pictures next to each other share the sizes.
+    const near = (a, b) => Math.abs(a - b) < 0.05 * img.w;
+    const stack = (p) => { // the pictures in the same column that follow each other closely
+      const column = panels.filter((q) => near(q.x, p.x) && near(q.x + q.w, p.x + p.w)).sort((a, b) => a.y - b.y), group = [];
+      for (const q of column) { const last = group.at(-1); if (last && q.y - last.y - last.h > 4 * size) { if (group.includes(p)) break; group.length = 0; } group.push(q); }
+      return group;
+    };
+    panels.forEach((p, i) => {
+      if (!own[i].lanes) {
+        const group = stack(p), k = panels.findIndex((q, j) => own[j].lanes && own[j].from === null && j !== i && group.includes(q));
+        if (k >= 0) Object.assign(own[i], { lanes: true, from: k });
+      }
+      if (!own[i].sides) {
+        const k = panels.findIndex((q, j) => own[j].sides && own[j].sideFrom === null && j !== i && Math.abs(q.y - p.y) < 0.1 * p.h && Math.abs(q.h - p.h) < 0.1 * p.h);
+        if (k >= 0) Object.assign(own[i], { sizes: own[k].sizes, sides: own[k].sides, sideFrom: k });
+      }
+    });
+    return own;
+  },
+
+  // ---------- findings ----------
+  // Each finding: { panel, kind, level: 'bad' | 'look' | 'ok', key, vars }. The texts are in text.js.
+  panel(img, i, found, label, target) {
+    const out = [], add = (kind, level, key, vars = {}) => out.push({ panel: i, kind, level, key, vars });
+    const { bands } = found, space = Check.space(found, target);
+    if (!bands.length) add('crop', 'look', 'noBands');
+    else {
+      const cut = space.row.bands.some((b) => b.cut.length), least = Math.min(space.above, space.below), vars = { above: space.above, below: space.below, need: LIMITS.space };
+      add('crop', cut || least < LIMITS.tight ? 'bad' : least < LIMITS.space ? 'look' : 'ok', cut ? 'cropCut' : least < LIMITS.space ? 'cropTight' : 'cropOk', vars);
+      const other = bands.filter((b) => b.cut.length && !space.row.bands.includes(b)).length;
+      if (other) add('edge', 'look', 'cropOther', { n: other });
+      const clipped = bands.filter((b) => b.clipped);
+      add('clip', clipped.length ? 'bad' : 'ok', clipped.length ? 'clipBad' : 'clipOk', { n: clipped.length, all: bands.length, dark: found.dark });
+      const empty = Check.emptyBackground(img, found);
+      add('back', empty > LIMITS.emptyBackground ? 'look' : 'ok', empty > LIMITS.emptyBackground ? (found.dark ? 'backWhite' : 'backBlack') : 'backOk', { share: empty });
+    }
+    const s = label.sizes, shared = label.sideFrom === null ? null : label.sideFrom + 1;
+    add('size', s >= LIMITS.sizes ? 'ok' : s ? 'look' : 'bad', s >= LIMITS.sizes ? 'sizeOk' : s ? 'sizeOne' : 'sizeNone', { n: s, shared });
+    add('lane', label.lanes ? 'ok' : 'bad', label.lanes ? 'laneOk' : 'laneNone', { shared: label.from === null ? null : label.from + 1 });
+    if (s) add('name', label.sides > 1 ? 'ok' : 'look', label.sides > 1 ? 'nameOk' : 'nameNone');
+    return out;
+  },
+  file(img, mm, jpeg) {
+    const dpi = img.w / (mm / 25.4), out = [];
+    out.push({ panel: null, kind: 'dpi', level: dpi < LIMITS.dpi - 0.5 ? 'look' : 'ok', key: dpi < LIMITS.dpi - 0.5 ? 'dpiLow' : 'dpiOk', vars: { dpi: Math.round(dpi), mm, need: Math.ceil(LIMITS.dpi * mm / 25.4) } });
+    if (jpeg) out.push({ panel: null, kind: 'jpeg', level: 'look', key: 'jpeg', vars: {} });
+    return out;
+  },
+};
+globalThis.Check = Check;
+globalThis.LIMITS = LIMITS;
+</script>
+<script>
+'use strict';
+// An invented figure: no real blot. The grey values are calculated here, so that the tests can use them too.
+const Example = (() => {
+  const random = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  // light: light bands on black. gain > 1 overexposes: values beyond the end are cut off, as a camera does.
+  function blot({ w, h, bands, back = 0.12, noise = 0.02, light = false, gain = 1, seed = 1, offset = 0, frame = 0 }) {
+    const rnd = random(seed), v = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let s = back * (1 + 0.25 * Math.sin(x / w * 2 + y / h));
+      for (const b of bands) {
+        const dy = (y - b.y - 0.02 * b.w * ((x - b.x) / b.w * 2) ** 2) / (b.h / 3.33);
+        if (Math.abs(dy) < 4) s += b.a / (1 + Math.exp((Math.abs(x - b.x) - b.w / 2) / (0.05 * b.w))) * Math.exp(-dy * dy / 2);
+      }
+      s = s * gain - offset + (rnd() + rnd() + rnd() - 1.5) * 2 * noise;
+      if (Math.min(x, y, w - 1 - x, h - 1 - y) < frame) s = light ? 0 : 1;
+      s = Math.round(255 * Math.min(1, Math.max(0, s)));
+      v[y * w + x] = light ? s : 255 - s;
+    }
+    return { w, h, v };
+  }
+  const lanes = (n, w, from = 0) => Array.from({ length: n }, (_, i) => from + (i + 0.5) * (w - from) / n);
+  const row = (xs, y, h, w, a) => xs.map((x, i) => ({ x, y, h, w, a: a[i] }));
+  const ladder = (x, ys, w, a = 0.35) => ys.map((y) => ({ x, y, h: 12, w, a }));
+
+  function figure() {
+    const one = lanes(6, 620, 90), two = lanes(6, 480), gel = lanes(7, 620), four = lanes(5, 480);
+    const kda = [55, 130, 215, 320, 440, 520], bp = [70, 125, 190, 270, 350];
+    const pictures = [
+      { x: 230, y: 250, ...blot({ w: 620, h: 580, seed: 3, bands: [...ladder(45, kda, 46), ...row(one, 300, 20, 62, [0.7, 0.62, 0.5, 0.36, 0.24, 0.15]), ...row(one, 170, 12, 58, [0.09, 0.1, 0.08, 0.1, 0.09, 0.08])] }) },
+      { x: 1180, y: 250, ...blot({ w: 480, h: 58, seed: 5, gain: 1.7, bands: row(two, 29, 26, 64, [0.8, 0.82, 0.78, 0.8, 0.84, 0.8]) }) },
+      { x: 230, y: 1010, ...blot({ w: 620, h: 420, seed: 7, light: true, back: 0.14, bands: [...ladder(gel[0], bp, 56, 0.5), ...row(gel.slice(1), 230, 15, 58, [0.6, 0.64, 0, 0.55, 0.6, 0.58]), ...row(gel.slice(1), 385, 14, 50, [0.1, 0.1, 0.16, 0.12, 0.1, 0.1])] }) },
+      { x: 1180, y: 1010, ...blot({ w: 480, h: 230, seed: 9, offset: 0.22, noise: 0.012, frame: 3, bands: row(four, 115, 16, 70, [0.75, 0.3, 0.7, 0.45, 0.8]) }) },
+    ];
+    const text = (s, x, y, align = 'left', size = 30, bold = false) => ({ s, x, y, align, size, bold });
+    const over = (p, xs, names, at) => names.map((s, i) => text(s, p.x + xs[i], at, 'center', 28));
+    const [a, b, c, d] = pictures;
+    return {
+      w: 1890, h: 1540, pictures,
+      texts: [
+        text('A', 60, 90, 'left', 48, true), text('B', 1010, 90, 'left', 48, true), text('C', 60, 930, 'left', 48, true), text('D', 1010, 930, 'left', 48, true),
+        ...over(a, [45, ...one], ['M', '0', '5', '10', '20', '40', '80'], 225), text('µM', a.x - 30, 225, 'right', 28),
+        ...kda.map((y, i) => text(['180', '115', '80', '50', '30', '25'][i] + ' –', a.x - 8, a.y + y + 10, 'right')), text('kDa', 60, 225, 'left', 28),
+        text('GFP-X', a.x + a.w + 14, a.y + 310),
+        ...over(b, two, ['0', '5', '10', '20', '40', '80'], 225), text('42 –', b.x - 8, b.y + 39, 'right'), text('Actine', b.x + b.w + 14, b.y + 39),
+        ...bp.map((y, i) => text(['1000', '700', '500', '300', '100'][i] + ' –', c.x - 8, c.y + y + 10, 'right')), text('342 bp', c.x + c.w + 14, c.y + 240),
+      ],
+    };
+  }
+  return { blot, row, lanes, figure };
+})();
+globalThis.Example = Example;
+</script>
+<script>
+'use strict';
+globalThis.TEXT = {
+  nl: {
+    app: 'Gelfiguurcheck', choose: 'Figuur openen', startTitle: 'Laat je gel of blot nakijken voordat je docent het doet',
+    startText: 'Sleep een figuur in dit venster, of plak een afbeelding met Ctrl+V. Je ziet of een foto te krap is uitgesneden, of banden verzadigd zijn en of er maten of namen ontbreken.',
+    example: 'Open het voorbeeld', privacy: 'Je figuur blijft op je eigen computer.', formats: 'PNG, JPEG, WebP of TIFF, ook 16 bit',
+    opened: '{name} is geopend.', bad_kind: '{name} is geen afbeelding die dit programma kan lezen. Sla de figuur op als PNG of TIFF.', bad_large: '{name} is te groot. Verklein de figuur tot hoogstens 60 miljoen pixels.', onlyFirst: 'Alleen {name} is geopend. Het programma bekijkt één figuur tegelijk.', reading: 'Bezig met nakijken.',
+    exampleName: 'Voorbeeld (verzonnen)',
+    zoomIn: 'Ware grootte', zoomOut: 'Passend', draw: 'Paneel toevoegen', drawing: 'Trek een kader om een gel- of blotfoto. Esc stopt.', figure: 'Figuur met gevonden panelen en banden',
+    verdict_0: 'Geen opmerkingen van het programma', verdict_1: '1 opmerking', verdict_n: '{n} opmerkingen', verdictSub: '{bad} fout, {look} om na te kijken. Loop daarna de vragen onderaan zelf na.',
+    verdictNone: 'Geen gel of blot gevonden', noPanel: 'Klik op Paneel toevoegen en trek een kader om de foto. Dit gebeurt bij een foto met witte achtergrond zonder kader.', whole: 'Hele afbeelding gebruiken',
+    level_bad: 'Fout', level_look: 'Kijk na', level_ok: 'In orde', level_done: 'Akkoord', accept: 'Toch in orde', source: 'Bron',
+    fileTitle: 'Hele figuur', width: 'Breedte in je verslag (mm)', panel: 'Paneel {n}', remove: 'Paneel {n} weghalen', removeShort: 'Weghalen', only: 'Alleen deze',
+    direction: 'Banden', dir_auto: 'Automatisch', dir_dark: 'Donker op licht', dir_light: 'Licht op donker', place: 'Kader aanpassen', px_x: 'Links (px)', px_y: 'Boven (px)', px_w: 'Breedte (px)', px_h: 'Hoogte (px)',
+    targetHelp: 'De ruimte is gemeten vanaf de blauw omlijnde rij. Klik in de figuur op een andere band als die de band is waar het om gaat.', bandsFound: '{n} banden gevonden',
+    kind_crop: 'Uitsnede', kind_edge: 'Rand', kind_clip: 'Verzadiging', kind_back: 'Achtergrond', kind_size: 'Maten', kind_lane: 'Laannamen', kind_name: 'Naam van de band', kind_dpi: 'Resolutie', kind_jpeg: 'Bestand',
+    noBands: 'Geen banden gevonden. Klopt het kader, en is dit een gel of blot? Kies anders zelf hoe de banden eruitzien.',
+    cropOk: 'Boven {above} en onder {below} bandhoogtes ruimte. De norm is {need}.',
+    cropTight: 'Boven {above} en onder {below} bandhoogtes ruimte. De norm is minstens {need} aan beide kanten. De stippellijn toont hoe ver de uitsnede zou moeten reiken.',
+    cropCut: 'De rand loopt door een band heen. Snijd de foto opnieuw uit, met minstens {need} bandhoogtes boven en onder.',
+    cropOther: 'Aan de rand is ook een andere band afgesneden ({n}). Hoort die bij je resultaat, neem hem dan helemaal mee.',
+    clipOk: 'Geen banden met een afgeplatte top.',
+    clipBad: "Verzadigde banden: {n} van {all}. Een groot deel van zo'n band heeft precies dezelfde uiterste waarde. Verschillen in die banden zijn niet meer te zien of te meten. Neem een kortere belichting, of zet het contrast minder hoog.",
+    backOk: 'De achtergrond is zichtbaar.', backWhite: '{share}% van de achtergrond is zuiver wit. Zwakke banden kunnen zo verdwenen zijn. Verlaag het contrast tot de achtergrond lichtgrijs is.', backBlack: '{share}% van de achtergrond is zuiver zwart. Zwakke banden kunnen zo verdwenen zijn. Verlaag het contrast tot de achtergrond donkergrijs is.',
+    sizeOk: 'Tekst op {n} hoogtes naast de foto.', sizeOne: 'Naast de foto staat hoogstens één tekst per kant. Zet er minstens twee maten bij: een boven en een onder je band.', sizeNone: 'Naast de foto staat geen tekst. Zet er minstens twee maten bij, in kDa of bp: een boven en een onder je band.',
+    laneOk: 'Er staat tekst boven of onder de lanen.', laneNone: 'Boven en onder de foto staan geen laannamen.', nameOk: 'Aan beide kanten staat tekst.', nameNone: 'Aan één kant staat geen tekst. Staat ergens welk eiwit of fragment dit is?',
+    shared: 'Gedeeld met paneel {n}.',
+    dpiOk: '{dpi} dpi bij {mm} mm breed.', dpiLow: '{dpi} dpi bij {mm} mm breed. Voor 300 dpi is een breedte van {need} pixels nodig. Exporteer groter vanuit de bron; vergroten achteraf voegt niets toe.',
+    jpeg: 'JPEG gooit details weg en maakt vlekjes rond banden. Bewaar de figuur als PNG of TIFF.',
+    askTitle: 'Zelf nalopen', askText: 'Dit kan het programma niet zien. Vink af wat klopt.',
+    ask: ['De teksten naast de foto zijn maten uit de juiste ladder, met kDa of bp erbij.', 'Bij elke foto staat welk eiwit, antilichaam of fragment het is.', 'De ladingscontrole komt van dezelfde blot, of het bijschrift zegt dat het anders is.', 'Tussen lanen die niet naast elkaar lagen staat een lijn, en het bijschrift noemt dat.', 'Helderheid en contrast zijn gelijkmatig over de hele foto aangepast.', 'Het bijschrift zegt dat de foto is uitgesneden.', 'De originele, niet uitgesneden foto is bewaard of staat in de bijlage.'],
+    saveReport: 'Rapport opslaan', savePicture: 'Figuur met markeringen opslaan', reportFile: 'gelfiguurcheck.txt', pictureFile: 'gelfiguurcheck.png', askedYes: '[x]', askedNo: '[ ]', reportNote: 'Het programma leest de teksten niet en beoordeelt de proef niet.',
+    limits: ['Het programma ziet dát er tekst staat, niet wat er staat. Blauwe streepjes laten zien welke tekst is meegeteld.', 'Bandhoogte is gemeten op een kwart van de piek. De norm van zes bandhoogtes komt uit de auteursrichtlijn van het tijdschrift Heredity; je opleiding of tijdschrift kan een andere norm hebben.', 'Verzadiging in een figuur kan van de camera komen of van het contrast. Controleer het originele bestand om te weten welke het is.', 'Een verzadigde foto die daarna lichter is gemaakt, wordt meestal nog herkend; na sterk verkleinen of vervagen niet altijd.', 'Tekst die op de foto zelf staat telt niet mee.', 'Aan elkaar geplakte lanen, verdubbelde banden en andere bewerkingen worden niet opgespoord.', 'Een foto met witte achtergrond en zonder kader wordt niet vanzelf gevonden. Voeg dan zelf een paneel toe.', 'Bedoeld voor studie en verslagen, niet als bewijs dat een figuur klopt of is gemanipuleerd.'],
+  },
+  en: {
+    app: 'Gel and blot figure checker', choose: 'Open figure', startTitle: 'Have your gel or blot checked before your teacher does',
+    startText: 'Drag a figure into this window, or paste an image with Ctrl+V. You see whether a picture is cropped too tightly, whether bands are saturated and whether sizes or names are missing.',
+    example: 'Open the example', privacy: 'Your figure stays on your own computer.', formats: 'PNG, JPEG, WebP or TIFF, also 16 bit',
+    opened: '{name} is open.', bad_kind: '{name} is not an image this program can read. Save the figure as PNG or TIFF.', bad_large: '{name} is too large. Reduce the figure to at most 60 million pixels.', onlyFirst: 'Only {name} is open. The program checks one figure at a time.', reading: 'Checking.',
+    exampleName: 'Example (invented)',
+    zoomIn: 'Actual size', zoomOut: 'Fit', draw: 'Add panel', drawing: 'Drag a box around a gel or blot picture. Esc stops.', figure: 'Figure with the panels and bands found',
+    verdict_0: 'No remarks from the program', verdict_1: '1 remark', verdict_n: '{n} remarks', verdictSub: '{bad} wrong, {look} to look at. Then go through the questions at the bottom yourself.',
+    verdictNone: 'No gel or blot found', noPanel: 'Click Add panel and drag a box around the picture. This happens with a picture that has a white background and no frame.', whole: 'Use the whole image',
+    level_bad: 'Wrong', level_look: 'Look at this', level_ok: 'Fine', level_done: 'Accepted', accept: 'Fine after all', source: 'Source',
+    fileTitle: 'Whole figure', width: 'Width in your report (mm)', panel: 'Panel {n}', remove: 'Remove panel {n}', removeShort: 'Remove', only: 'Only this one',
+    direction: 'Bands', dir_auto: 'Automatic', dir_dark: 'Dark on light', dir_light: 'Light on dark', place: 'Adjust box', px_x: 'Left (px)', px_y: 'Top (px)', px_w: 'Width (px)', px_h: 'Height (px)',
+    targetHelp: 'The space is measured from the row outlined in blue. Click another band in the figure if that is the one that matters.', bandsFound: '{n} bands found',
+    kind_crop: 'Crop', kind_edge: 'Edge', kind_clip: 'Saturation', kind_back: 'Background', kind_size: 'Sizes', kind_lane: 'Lane names', kind_name: 'Name of the band', kind_dpi: 'Resolution', kind_jpeg: 'File',
+    noBands: 'No bands found. Is the box right, and is this a gel or blot? If so, choose what the bands look like yourself.',
+    cropOk: '{above} band heights of space above and {below} below. The norm is {need}.',
+    cropTight: '{above} band heights of space above and {below} below. The norm is at least {need} on both sides. The dashed line shows how far the crop should reach.',
+    cropCut: 'The edge runs through a band. Crop the picture again, with at least {need} band heights above and below.',
+    cropOther: 'Another band is cut off at the edge too ({n}). If it belongs to your result, include all of it.',
+    clipOk: 'No bands with a flattened top.',
+    clipBad: 'Saturated bands: {n} of {all}. A large part of such a band has exactly the same extreme value. Differences within those bands can no longer be seen or measured. Use a shorter exposure, or less contrast.',
+    backOk: 'The background is visible.', backWhite: '{share}% of the background is pure white. Faint bands may have disappeared. Lower the contrast until the background is light grey.', backBlack: '{share}% of the background is pure black. Faint bands may have disappeared. Lower the contrast until the background is dark grey.',
+    sizeOk: 'Text at {n} heights beside the picture.', sizeOne: 'There is at most one text on each side of the picture. Add at least two sizes: one above and one below your band.', sizeNone: 'There is no text beside the picture. Add at least two sizes, in kDa or bp: one above and one below your band.',
+    laneOk: 'There is text above or below the lanes.', laneNone: 'There are no lane names above or below the picture.', nameOk: 'There is text on both sides.', nameNone: 'One side has no text. Does it say somewhere which protein or fragment this is?',
+    shared: 'Shared with panel {n}.',
+    dpiOk: '{dpi} dpi at {mm} mm wide.', dpiLow: '{dpi} dpi at {mm} mm wide. For 300 dpi it needs to be {need} pixels wide. Export a larger one from the source; enlarging it afterwards adds nothing.',
+    jpeg: 'JPEG throws away detail and leaves specks around bands. Save the figure as PNG or TIFF.',
+    askTitle: 'Check yourself', askText: 'The program cannot see these. Tick what is right.',
+    ask: ['The texts beside the picture are sizes from the right ladder, with kDa or bp.', 'Each picture says which protein, antibody or fragment it shows.', 'The loading control comes from the same blot, or the caption says otherwise.', 'Lanes that were not next to each other have a line between them, and the caption mentions it.', 'Brightness and contrast were adjusted evenly over the whole picture.', 'The caption says that the picture was cropped.', 'The original, uncropped picture is kept or is in the appendix.'],
+    saveReport: 'Save report', savePicture: 'Save marked figure', reportFile: 'gel-figure-check.txt', pictureFile: 'gel-figure-check.png', askedYes: '[x]', askedNo: '[ ]', reportNote: 'The program does not read the texts and does not judge the experiment.',
+    limits: ['The program sees that there is text, not what it says. Blue dashes show which text was counted.', 'Band height is measured at a quarter of the peak. The norm of six band heights comes from the author guidelines of the journal Heredity; your school or journal may use another.', 'Saturation in a figure can come from the camera or from the contrast setting. Check the original file to know which.', 'A saturated picture that was made lighter afterwards is usually still recognised; after strong reduction or blurring not always.', 'Text on the picture itself does not count.', 'Spliced lanes, duplicated bands and other edits are not detected.', 'A picture with a white background and no frame is not found by itself. Add a panel yourself.', 'Meant for study and reports, not as proof that a figure is right or was manipulated.'],
+  },
+};
+</script>
+<script>
+'use strict';
+// The screen. kit.js supplies $, el, t, num, download, onFiles, seal, recall, remember and start.
+const HEREDITY = 'https://www.nature.com/documents/hdy-gta.pdf', NATURE = 'https://www.nature.com/authors/policies/image.html', GUIDE = 'https://research-figure-guide.nature.com/figures/image-integrity';
+const JCB = 'https://rupress.org/jcb/pages/fig-vid-guidelines', ASBMB = 'https://www.asbmb.org/journals/author-resources/collecting-and-presenting-data', KROON = 'https://doi.org/10.1371/journal.pbio.3001783';
+const SOURCE = { crop: [HEREDITY, 'Heredity'], edge: [NATURE, 'Nature'], clip: [ASBMB, 'ASBMB'], back: [KROON, 'Kroon et al. 2022'], size: [KROON, 'Kroon et al. 2022'], lane: [GUIDE, 'Nature'], name: [GUIDE, 'Nature'], dpi: [JCB, 'JCB'], jpeg: [JCB, 'JCB'] };
+const ASK_SOURCE = [[JCB, 'JCB'], [GUIDE, 'Nature'], [NATURE, 'Nature'], [NATURE, 'Nature'], [NATURE, 'Nature'], [HEREDITY, 'Heredity'], [NATURE, 'Nature']];
+const RED = '#c01f2e', BLUE = '#1c6fa8', PALE = '#5ab4e0'; // on the white sheet, so the same in both themes
+
+let doc = null, message = null; // doc: { name, img, jpeg, panels: [{ x, y, w, h, dark, target, found, accepted }], labels, on, asked, accepted }
+let drawing = false, big = false, drag = null;
+let mm = recall('mm', 160);
+
+// ---------- opening ----------
+async function decode(file) {
+  const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer);
+  if (Tiff.isTiff(bytes) || Tiff.isBigTiff(bytes)) {
+    const f = Tiff.open(buffer), p = await Tiff.read(f, 0), img = Check.gray(p);
+    // On screen a 16-bit photo is stretched to its own range; the checks use the numbers in the file.
+    const s = Check.sample(img, { x: 0, y: 0, w: img.w, h: img.h }), lo = p.bits === 8 ? 0 : Check.percentile(s, 0.001), hi = p.bits === 8 ? 255 : Math.max(lo + 1e-9, Check.percentile(s, 0.999));
+    const out = new ImageData(p.w, p.h);
+    for (let i = 0; i < p.w * p.h; i++) for (let c = 0; c < 4; c++) out.data[i * 4 + c] = c === 3 ? 255 : p.channels === 3 && p.bits === 8 ? p.data[i * 3 + c] : (img.v[i] - lo) / (hi - lo) * 255;
+    return { img, picture: out };
+  }
+  const bmp = await createImageBitmap(file, { colorSpaceConversion: 'none' });
+  if (bmp.width * bmp.height > 6e7) throw new TiffError('large');
+  const x = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height }).getContext('2d', { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0);
+  const data = x.getImageData(0, 0, bmp.width, bmp.height);
+  return { img: Check.gray({ w: bmp.width, h: bmp.height, channels: 4, data: data.data }), picture: data, jpeg: bytes[0] === 0xff && bytes[1] === 0xd8 };
+}
+function show(name, { img, picture, jpeg = false }) {
+  $('pic').width = img.w; $('pic').height = img.h;
+  $('pic').getContext('2d').putImageData(picture, 0, 0);
+  doc = { name, img, jpeg, panels: Check.panels(img).map((b) => ({ ...b, accepted: new Set() })), on: 0, asked: new Set(), accepted: new Set() };
+  drawing = false; big = false;
+  doc.panels.forEach(measure);
+  relabel();
+  doc.on = Math.max(0, findings().find((f) => f.panel !== null && f.level === 'bad')?.panel ?? 0);
+}
+function measure(p) { p.found = Check.bands(doc.img, p, p.dark); }
+function relabel() { doc.labels = Check.labels(doc.img, doc.panels); }
+async function open([file, ...more]) {
+  message = ['reading']; $('status').textContent = t(...message);
+  await new Promise((r) => setTimeout(r, 30)); // so that the message is on screen before the work starts
+  try { show(file.name, await decode(file)); message = [more.length ? 'onlyFirst' : 'opened', { name: file.name }]; }
+  catch (e) { message = [e.code === 'large' ? 'bad_large' : 'bad_kind', { name: file.name }]; }
+  render();
+}
+function openExample() {
+  const f = Example.figure(), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }), x = c.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#fff'; x.fillRect(0, 0, f.w, f.h);
+  for (const p of f.pictures) {
+    const d = new ImageData(p.w, p.h);
+    p.v.forEach((v, i) => { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255; });
+    x.putImageData(d, p.x, p.y);
+  }
+  x.fillStyle = '#111';
+  for (const s of f.texts) { x.font = `${s.bold ? 'bold ' : ''}${s.size}px Arial, Helvetica, sans-serif`; x.textAlign = s.align; x.fillText(s.s, s.x, s.y); }
+  const picture = x.getImageData(0, 0, f.w, f.h);
+  show(t('exampleName'), { img: Check.gray({ w: f.w, h: f.h, channels: 4, data: picture.data }), picture });
+  message = ['opened', { name: t('exampleName') }];
+  render();
+}
+
+// ---------- findings ----------
+function findings() {
+  const list = doc.panels.flatMap((p, i) => Check.panel(doc.img, i, p.found, doc.labels[i], p.target).map((f) => ({ ...f, set: p.accepted })));
+  return [...list, ...Check.file(doc.img, mm, doc.jpeg).map((f) => ({ ...f, set: doc.accepted }))].map((f) => ({ ...f, done: f.level !== 'ok' && f.set.has(f.key) }));
+}
+function words(f) {
+  const v = { ...f.vars };
+  for (const k of ['above', 'below']) if (k in v) v[k] = num(v[k], 1);
+  if ('share' in v) v.share = num(100 * v.share, 0);
+  return t(f.key, v) + (v.shared ? ' ' + t('shared', { n: v.shared }) : '');
+}
+const svg = (tag, props, ...kids) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in props) e.setAttribute(k, props[k]); e.append(...kids); return e; };
+const ICON = { bad: 'M5 5L19 19M19 5L5 19', look: 'M8 8.5C8 4 16 4 16 8.5C16 12 12 11.5 12 15.5M12 20V20.2', ok: 'M4 13L10 19L20 5', done: 'M4 13L10 19L20 5' };
+function item(f) {
+  const level = f.done ? 'done' : f.level, foot = el('div', { className: 'foot' });
+  if (f.level !== 'ok') {
+    const box = el('input', { type: 'checkbox', checked: f.done });
+    box.onchange = () => { if (box.checked) f.set.add(f.key); else f.set.delete(f.key); render(); };
+    box.dataset.focus = `${f.panel}:${f.key}`;
+    foot.append(el('label', { className: 'check' }, box, t('accept')));
+    if (SOURCE[f.kind]) foot.append(link(SOURCE[f.kind]));
+  }
+  return el('li', { className: level }, svg('svg', { viewBox: '0 0 24 24', role: 'img', 'aria-label': t('level_' + level) }, svg('path', { d: ICON[level] })),
+    el('div', {}, el('p', {}, el('b', {}, `${t('kind_' + f.kind)}. `), words(f)), foot));
+}
+const link = ([href, name]) => el('a', { href, target: '_blank', rel: 'noreferrer' }, `${t('source')}: ${name}`);
+
+function panelNote(p, i, list) {
+  const n = i + 1, pick = el('button', { type: 'button' }, t('panel', { n })), away = el('button', { type: 'button', ariaLabel: t('remove', { n }) }, t('removeShort'));
+  pick.dataset.focus = `pick${i}`;
+  pick.setAttribute('aria-pressed', doc.on === i);
+  pick.style.boxShadow = 'none';
+  pick.onclick = () => { doc.on = i; render(); toPanel(); };
+  away.onclick = () => { doc.panels.splice(i, 1); doc.on = Math.max(0, Math.min(doc.on, doc.panels.length - 1)); relabel(); render(); };
+  const only = el('button', { type: 'button' }, t('only'));
+  only.onclick = () => { doc.panels = [p]; doc.on = 0; relabel(); render(); toPanel(); };
+  const note = el('section', { className: 'note' + (doc.on === i ? ' on' : '') }, el('div', { className: 'top' }, el('h3', {}, pick), el('div', { className: 'row' }, ...(doc.on === i && doc.panels.length > 1 ? [only] : []), away)));
+  const order = { bad: 0, look: 1, ok: 2 };
+  note.append(el('ul', { className: 'findings' }, ...list.sort((a, b) => a.done - b.done || order[a.level] - order[b.level]).map(item)));
+  if (doc.on !== i) return note;
+  if (p.found.rows.length > 1) note.append(el('p', { className: 'dim' }, t('targetHelp')));
+  const dir = el('select', {}, ...['auto', 'dark', 'light'].map((k) => el('option', { value: k }, t('dir_' + k))));
+  dir.dataset.focus = 'dir';
+  dir.value = p.dark === undefined ? 'auto' : p.dark ? 'dark' : 'light';
+  dir.onchange = () => { p.dark = { auto: undefined, dark: true, light: false }[dir.value]; p.target = undefined; measure(p); render(); };
+  note.append(el('label', { className: 'field' }, el('span', {}, t('direction')), dir, el('span', { className: 'dim' }, t('bandsFound', { n: p.found.bands.length }))));
+  const place = el('details', { open: p.open ?? false }, el('summary', {}, t('place')), el('div', { className: 'grid' }, ...['x', 'y', 'w', 'h'].map((k) => {
+    const input = el('input', { type: 'number', value: p[k], min: 0, step: 1 });
+    input.dataset.focus = 'box' + k;
+    input.onchange = () => { const v = Math.round(input.valueAsNumber); if (Number.isFinite(v)) move(p, { ...p, [k]: v }); };
+    return el('label', {}, t('px_' + k), input);
+  })));
+  place.ontoggle = () => { p.open = place.open; };
+  note.append(place);
+  return note;
+}
+function move(p, b) { // a new place for a panel, kept inside the figure
+  const { w: W, h: H } = doc.img;
+  p.x = Math.max(0, Math.min(W - 10, Math.round(b.x))); p.y = Math.max(0, Math.min(H - 6, Math.round(b.y)));
+  p.w = Math.max(10, Math.min(W - p.x, Math.round(b.w))); p.h = Math.max(6, Math.min(H - p.y, Math.round(b.h)));
+  p.target = undefined;
+  measure(p); relabel(); render();
+}
+
+// ---------- marks on the figure ----------
+function marks() {
+  const { w, h } = doc.img, k = big ? 1 : Math.max(1, w / Math.max(300, $('scroll').clientWidth - 40)), out = [], line = 2 * k; // k: figure pixels per screen pixel
+  const rect = (b, props) => svg('rect', { x: b.x, y: b.y, width: b.w, height: b.h, fill: 'none', ...props });
+  doc.panels.forEach((p, i) => {
+    const on = i === doc.on, g = svg('g', {}), space = Check.space(p.found, p.target);
+    const body = rect(p, { stroke: on ? BLUE : PALE, 'stroke-width': on ? 1.5 * line : line, fill: '#fff', 'fill-opacity': 0, class: 'hit' });
+    body.onclick = () => { doc.on = i; render(); toNote(); };
+    g.append(body);
+    for (const l of new Set([...doc.labels[i].left, ...doc.labels[i].right, ...doc.labels[i].above, ...doc.labels[i].below])) g.append(svg('path', { d: `M${l.x} ${l.y + l.h + 3 * k}h${l.w}`, stroke: PALE, 'stroke-width': line }));
+    for (const b of p.found.bands) {
+      const chosen = space.row.bands.includes(b);
+      if (b.clipped) g.append(rect(b, { fill: 'url(#hatch)' }));
+      const e = rect(b, { stroke: b.clipped || b.cut.length ? RED : chosen ? BLUE : PALE, 'stroke-width': chosen ? line : line / 2, fill: '#fff', 'fill-opacity': 0, class: 'hit' });
+      e.onclick = () => { if (!drawing) { doc.on = i; p.target = b.mid; render(); toNote(); } };
+      g.append(e);
+    }
+    if (space && on && Math.min(space.above, space.below) < LIMITS.space) { // how far the crop should reach
+      const top = p.found.inner.y + (space.above - LIMITS.space) * space.row.h, bottom = p.found.inner.y + p.found.inner.h + (LIMITS.space - space.below) * space.row.h;
+      const y0 = Math.min(p.y, top), y1 = Math.max(p.y + p.h, bottom);
+      g.append(rect({ x: p.x, y: y0, w: p.w, h: y1 - y0 }, { stroke: RED, 'stroke-width': line, 'stroke-dasharray': `${6 * k} ${5 * k}`, 'pointer-events': 'none' }));
+    }
+    const size = 13 * k, tx = Math.max(0, p.x - 1.5 * size), ty = Math.max(0, p.y - 1.4 * size), tag = svg('g', { 'pointer-events': 'none' }, svg('rect', { x: tx, y: ty, width: 1.5 * size, height: 1.4 * size, fill: on ? BLUE : '#2f6f94' }),
+      svg('text', { x: tx + 0.75 * size, y: ty + 1.05 * size, 'font-size': size, 'font-family': 'Arial, sans-serif', 'font-weight': 'bold', 'text-anchor': 'middle', fill: '#fff' }, String(i + 1)));
+    g.append(tag);
+    if (on) for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const c = svg('circle', { cx: p.x + cx * p.w, cy: p.y + cy * p.h, r: 6 * k, fill: '#fff', stroke: BLUE, 'stroke-width': line, class: 'handle' });
+      c.onpointerdown = (e) => {
+        if (drawing) return;
+        e.preventDefault(); e.stopPropagation();
+        drag = { p, ax: p.x + (1 - cx) * p.w, ay: p.y + (1 - cy) * p.h, box: null };
+      };
+      g.append(c);
+    }
+    out.push(g);
+  });
+  const hatch = svg('defs', {}, svg('pattern', { id: 'hatch', width: 7 * k, height: 7 * k, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, svg('rect', { width: 3 * k, height: 7 * k, fill: RED, 'fill-opacity': 0.8 })));
+  const m = $('marks');
+  m.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  m.replaceChildren(hatch, ...out);
+  m.classList.toggle('drawing', drawing);
+}
+const point = (e) => { const r = $('marks').getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * doc.img.w, Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * doc.img.h]; };
+$('marks').onpointerdown = (e) => { if (!drawing) return; e.preventDefault(); const [ax, ay] = point(e); drag = { p: null, ax, ay, box: null }; };
+addEventListener('pointermove', (e) => {
+  if (!drag || !doc) return;
+  const [x, y] = point(e);
+  drag.box = { x: Math.min(x, drag.ax), y: Math.min(y, drag.ay), w: Math.abs(x - drag.ax), h: Math.abs(y - drag.ay) };
+  $('marks').querySelector('#rubber')?.remove();
+  $('marks').append(svg('rect', { id: 'rubber', x: drag.box.x, y: drag.box.y, width: drag.box.w, height: drag.box.h, fill: 'none', stroke: BLUE, 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }));
+});
+addEventListener('pointerup', () => {
+  if (!drag || !doc) return;
+  const { p, box } = drag;
+  drag = null;
+  if (!box || box.w < 10 || box.h < 6) return marks();
+  if (p) return move(p, box);
+  const fresh = { accepted: new Set() };
+  doc.panels.push(fresh); doc.on = doc.panels.length - 1; drawing = false;
+  move(fresh, box);
+});
+addEventListener('pointercancel', () => { if (drag) { drag = null; marks(); } });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawing) { drawing = false; drag = null; render(); } });
+const toNote = () => { if (innerWidth >= 900) document.querySelector('.note.on')?.scrollIntoView({ block: 'nearest' }); };
+function toPanel() {
+  const p = doc.panels[doc.on];
+  if (!p) return;
+  const s = $('sheet').clientWidth / doc.img.w;
+  $('scroll').scrollTo({ left: (p.x + p.w / 2) * s - $('scroll').clientWidth / 2, top: (p.y + p.h / 2) * s - $('scroll').clientHeight / 2 });
+}
+
+// ---------- the page ----------
+function render() {
+  $('start').hidden = !!doc;
+  $('work').hidden = !doc;
+  $('clear').disabled = !doc;
+  $('status').textContent = message ? t(...message) : '';
+  if (!doc) return;
+  const focus = document.activeElement?.dataset?.focus, list = findings(), open = list.filter((f) => f.level !== 'ok' && !f.done), bad = open.filter((f) => f.level === 'bad').length;
+  $('verdict').textContent = t(!doc.panels.length ? 'verdictNone' : open.length > 1 ? 'verdict_n' : open.length ? 'verdict_1' : 'verdict_0', { n: open.length });
+  $('verdictSub').textContent = t(doc.panels.length ? 'verdictSub' : 'noPanel', { bad, look: open.length - bad });
+  $('whole').hidden = doc.panels.length > 0;
+  $('panels').replaceChildren(...doc.panels.map((p, i) => panelNote(p, i, list.filter((f) => f.panel === i))));
+  $('fileNotes').replaceChildren(...list.filter((f) => f.panel === null).map(item));
+  $('mm').value = mm;
+  $('ask').replaceChildren(...TEXT[lang].ask.map((q, i) => {
+    const box = el('input', { type: 'checkbox', checked: doc.asked.has(i) });
+    box.onchange = () => { if (box.checked) doc.asked.add(i); else doc.asked.delete(i); };
+    return el('div', {}, el('label', { className: 'check' }, box, q), link(ASK_SOURCE[i]));
+  }));
+  $('draw').setAttribute('aria-pressed', drawing);
+  $('drawHint').hidden = !drawing;
+  $('zoom').textContent = t(big ? 'zoomOut' : 'zoomIn');
+  $('scroll').setAttribute('aria-label', t('figure'));
+  $('sheet').style.width = big ? `${doc.img.w}px` : '100%';
+  $('sheet').style.maxWidth = big ? 'none' : `${doc.img.w}px`;
+  $('sheet').style.aspectRatio = `${doc.img.w} / ${doc.img.h}`;
+  marks();
+  if (focus) document.querySelector(`[data-focus="${focus}"]`)?.focus();
+}
+function report() {
+  const list = findings(), line = (f) => `- ${t('level_' + (f.done ? 'done' : f.level))}: ${t('kind_' + f.kind)}. ${words(f)}${f.level === 'ok' ? '' : ` (${SOURCE[f.kind][0]})`}`;
+  return [`${t('app')} ${TOOL.version}`, doc.name, `${$('verdict').textContent}. ${$('verdictSub').textContent}`, '',
+    ...doc.panels.flatMap((_, i) => [t('panel', { n: i + 1 }), ...list.filter((f) => f.panel === i).map(line), '']),
+    t('fileTitle'), ...list.filter((f) => f.panel === null).map(line), '',
+    t('askTitle'), ...TEXT[lang].ask.map((q, i) => `${t(doc.asked.has(i) ? 'askedYes' : 'askedNo')} ${q} (${ASK_SOURCE[i][0]})`), '', t('reportNote'), ''].join('\r\n');
+}
+$('saveReport').onclick = () => download(t('reportFile'), '\uFEFF' + report(), 'text/plain');
+$('savePicture').onclick = async () => {
+  const copy = $('marks').cloneNode(true), { w, h } = doc.img;
+  copy.querySelectorAll('.handle').forEach((e) => e.remove());
+  copy.setAttribute('width', w); copy.setAttribute('height', h);
+  const over = new Image();
+  over.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  await over.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  x.drawImage($('pic'), 0, 0); x.drawImage(over, 0, 0);
+  // toBlob waits until the browser is idle, which took up to 7 seconds; this does not.
+  download(t('pictureFile'), Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), (b) => b.charCodeAt(0)), 'image/png');
+};
+$('mm').onchange = () => { const v = $('mm').valueAsNumber; if (v >= 20 && v <= 1000) { mm = v; remember('mm', mm); } render(); };
+$('draw').onclick = () => { drawing = !drawing; render(); };
+$('whole').onclick = () => { const p = { accepted: new Set() }; doc.panels = [p]; doc.on = 0; move(p, { x: 0, y: 0, w: doc.img.w, h: doc.img.h }); };
+$('zoom').onclick = () => { big = !big; render(); if (doc.panels.length) toPanel(); };
+$('example').onclick = openExample;
+addEventListener('resize', () => { if (doc) marks(); });
+addEventListener('paste', (e) => { const f = [...e.clipboardData?.files ?? []].filter((x) => x.type.startsWith('image/')); if (f.length) { e.preventDefault(); seal(); open(f); } });
+onFiles(open);
+start();
+</script>
+</body>
+</html>
