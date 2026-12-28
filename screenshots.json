@@ -1,0 +1,8 @@
+{
+  "build": "node build.js",
+  "page": "dist/Gel-Blot-Figure-Checker.html",
+  "dark": true,
+  "shots": [
+    { "name": "overview", "alt": "Het voorbeeld in Gelfiguurcheck", "steps": [{ "click": "#example" }] }
+  ]
+}

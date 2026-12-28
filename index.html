@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP -->
+<title>Gelfiguurcheck</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="app"></h1>
+  <label class="file act"><span data-t="choose"></span><input type="file" id="files" accept=".png,.jpg,.jpeg,.webp,.gif,.bmp,.tif,.tiff"></label>
+  <p id="status" role="status"></p>
+  <div class="row end">
+    <button type="button" id="clear" data-t="clear"></button>
+    <button type="button" id="help" data-t="help"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="update" role="status" hidden>
+  <p id="updateText"></p>
+  <button type="button" id="updateInstall" class="act" data-t="updateInstall"></button>
+  <button type="button" id="updateLater" data-t="updateLater"></button>
+</div>
+<main id="start">
+  <div>
+    <h2 data-t="startTitle"></h2>
+    <p data-t="startText"></p>
+    <div class="row"><button type="button" id="example" class="act" data-t="example"></button><span class="dim"><span data-t="formats"></span>. <span data-t="privacy"></span></span></div>
+  </div>
+  <svg id="sketch" viewBox="0 0 420 330" aria-hidden="true">
+    <g fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linecap="round">
+      <path d="M92 70H338V262H92Z" stroke-dasharray="7 7"/>
+      <path d="M215 76V136M208 86L215 75L222 86M215 256V196M208 246L215 257L222 246"/>
+    </g>
+    <rect x="92" y="138" width="246" height="56" fill="var(--strip)"/>
+    <g fill="var(--band)"><rect x="104" y="156" width="42" height="19" rx="9"/><rect x="164" y="156" width="42" height="19" rx="9"/><rect x="224" y="157" width="42" height="17" rx="8" opacity=".65"/><rect x="284" y="159" width="42" height="13" rx="6" opacity=".4"/></g>
+    <g fill="var(--red)" font-family="Georgia,serif" font-style="italic" font-size="24"><text x="228" y="112">6×</text><text x="228" y="234">6×</text><text x="22" y="174">kDa?</text></g>
+  </svg>
+</main>
+<main id="work" hidden>
+  <section id="desk">
+    <div class="row tools">
+      <button type="button" id="draw" aria-pressed="false" data-t="draw"></button>
+      <button type="button" id="zoom"></button>
+      <span id="drawHint" class="dim" data-t="drawing" hidden></span>
+    </div>
+    <div id="scroll" tabindex="0" role="region"><div id="sheet"><canvas id="pic"></canvas><svg id="marks" xmlns="http://www.w3.org/2000/svg"></svg></div></div>
+  </section>
+  <section id="notes">
+    <div class="verdict"><h2 id="verdict"></h2><p id="verdictSub"></p>
+      <div class="row"><button type="button" id="whole" data-t="whole" hidden></button><button type="button" id="saveReport" class="act" data-t="saveReport"></button><button type="button" id="savePicture" data-t="savePicture"></button></div></div>
+    <div id="panels"></div>
+    <section class="note"><h3 data-t="fileTitle"></h3>
+      <label class="field"><span data-t="width"></span><input type="number" id="mm" min="20" max="1000" step="1"></label>
+      <ul id="fileNotes" class="findings"></ul></section>
+    <section class="note"><h3 data-t="askTitle"></h3><p class="dim" data-t="askText"></p><div id="ask"></div></section>
+  </section>
+</main>
+<div id="hint" hidden data-t="release"></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="help"></h2>
+  <h3 data-t="limitsTitle"></h3><ul id="limits"></ul>
+  <h3 data-t="networkTitle"></h3><p id="network"></p>
+  <label class="field"><span data-t="theme"></span><select id="theme"></select></label>
+  <div id="updates">
+    <h3 data-t="updateTitle"></h3>
+    <label class="check"><input type="checkbox" id="updateAuto"><span data-t="updateAuto"></span></label>
+    <div class="row"><button type="button" id="updateCheck" data-t="updateCheck"></button><a id="updatePage" target="_blank" rel="noreferrer" data-t="updatePage"></a></div>
+    <p id="updateState" role="status"></p>
+  </div>
+  <form method="dialog"><button class="act" data-t="close"></button></form>
+</dialog>
+<script src="tool.js"></script>
+<script src="kit-text.js"></script>
+<script src="kit.js"></script>
+<script src="tiff.js"></script>
+<script src="calc.js"></script>
+<script src="example.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+- Controleert een figuur met gels of blots op te krap uitsnijden, verzadigde banden en ontbrekende maten of laannamen.
+- Geeft bij elke opmerking de richtlijn waar die vandaan komt.
+- Slaat een rapport op, en de figuur met markeringen.

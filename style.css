@@ -1,0 +1,93 @@
+/* A printer's proof: the figure on paper, corrections in red pencil, layout lines in the pale blue that
+   layout artists used because it did not show up in print. */
+:root { color-scheme:light dark;
+  --paper:light-dark(#fff,#1b1d22); --desk:light-dark(#dfe3e8,#101115); --ink:light-dark(#1d2026,#e9eaee); --dim:light-dark(#555c68,#a4abb8); --rule:light-dark(#c3c9d2,#3a3f4a);
+  --red:light-dark(#c01f2e,#ff7a80); --blue:light-dark(#1c6fa8,#7cc4ef); --green:light-dark(#25683f,#7fcf9b); --wash:light-dark(#fbecec,#38202a);
+  --strip:light-dark(#d4d6da,#c4c7cc); --band:#22242a;
+  --serif:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.5 "Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; min-height:100dvh }
+[hidden] { display:none !important }
+h1, h2, h3 { font-family:var(--serif); margin:0; line-height:1.2; overflow-wrap:anywhere }
+h1 { font-size:1.35rem }
+h2 { font-size:1.6rem }
+h3 { font-size:1.2rem }
+p { margin:0; max-width:68ch }
+a { color:var(--blue) }
+button, .file, select, input[type=number] { font:inherit; min-height:44px; padding:.35rem .9rem; border:1px solid var(--rule); border-radius:2px; background:var(--paper); color:var(--ink) }
+button, .file, select { cursor:pointer }
+button:hover { border-color:var(--ink) }
+button:disabled { color:var(--dim); border-style:dashed; cursor:not-allowed }
+button[aria-pressed=true] { border-color:var(--blue); box-shadow:inset 0 0 0 2px var(--blue) }
+.act { background:var(--ink); border-color:var(--ink); color:var(--paper); display:inline-flex; align-items:center }
+.act:hover { background:var(--red); border-color:var(--red) }
+:focus-visible, .file:focus-within { outline:3px solid var(--blue); outline-offset:2px }
+.row { display:flex; flex-wrap:wrap; gap:.5rem .75rem; align-items:center }
+.dim { color:var(--dim) }
+.check { display:flex; gap:.6rem; align-items:flex-start; min-height:44px; padding:.45rem 0; cursor:pointer }
+.check input { flex:none; width:1.2rem; height:1.2rem; margin:.15rem 0 0; accent-color:var(--green) }
+.field { display:flex; flex-wrap:wrap; gap:.4rem .75rem; align-items:center }
+.field input { width:6.5rem }
+
+header { display:flex; flex-wrap:wrap; gap:.6rem 1rem; align-items:center; padding:.6rem 1.25rem; border-bottom:1px solid var(--rule) }
+.file { position:relative }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+#status { flex:1 1 12rem; color:var(--dim); overflow-wrap:anywhere }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; padding:.6rem 1.25rem; border-bottom:2px solid var(--blue) }
+#update p { flex:1 1 18rem }
+
+#start { flex:1; display:grid; gap:2rem 4rem; align-content:center; align-items:center; padding:clamp(1.25rem,5vw,4rem); max-width:78rem; margin:auto }
+#start > div { display:grid; gap:1.4rem }
+#start h2 { font-size:clamp(2rem,4vw,3.1rem); line-height:1.1; max-width:17ch }
+#start p { font-size:1.1rem }
+#sketch { width:100%; max-width:30rem }
+
+#work { flex:1; display:grid; min-height:0 }
+#desk { background:var(--desk); display:flex; flex-direction:column; min-width:0; min-height:0 }
+.tools { padding:.6rem 1.25rem }
+#scroll { overflow:auto; padding:0 1.25rem 1.25rem; flex:1 }
+#sheet { position:relative; background:#fff; box-shadow:0 1px 6px rgba(0,0,0,.25); margin:0 auto }
+#sheet canvas { display:block; width:100%; height:100% }
+#marks { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+#marks .hit { cursor:pointer }
+#marks .handle { cursor:move; touch-action:none }
+#marks.drawing { cursor:crosshair; touch-action:none }
+#notes { padding:1rem 1.25rem 2rem; min-width:0 }
+.verdict { display:grid; gap:.6rem; padding-bottom:1rem }
+.note { border-top:1px solid var(--rule); padding:1rem 0; display:grid; gap:.6rem }
+.note.on { border-top:3px solid var(--blue); padding-top:calc(1rem - 2px) }
+.note .top { display:flex; justify-content:space-between; gap:.5rem; align-items:center }
+.note .top h3 button { border:0; padding:.35rem 0; font:inherit; background:none; color:inherit; text-align:left }
+.note .top h3 button:hover { color:var(--blue) }
+.findings { list-style:none; margin:0; padding:0; display:grid; gap:.7rem }
+.findings li { display:grid; grid-template-columns:1.6rem minmax(0,1fr); gap:0 .5rem }
+.findings svg { width:1.4rem; height:1.4rem; margin-top:.05rem; fill:none; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round }
+.bad svg, .bad b { color:var(--red); stroke:currentColor }
+.look svg { color:var(--red); stroke:currentColor }
+.ok svg, .done svg { color:var(--green); stroke:currentColor }
+.bad b, .look b { color:var(--red); stroke:none }
+.ok { color:var(--dim) }
+.done p { color:var(--dim) }
+.findings .foot { display:flex; flex-wrap:wrap; gap:0 1.25rem; align-items:center; font-size:.93rem }
+.findings .foot a, .findings .foot .check { min-height:32px; padding:.3rem 0 }
+details summary { cursor:pointer; min-height:32px; color:var(--blue) }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(7rem,1fr)); gap:.5rem }
+.grid label { display:grid; gap:.2rem; font-size:.93rem }
+.grid input { width:100% }
+#hint { position:fixed; inset:0; z-index:2; display:grid; place-items:center; background:rgba(20,22,27,.9); color:#fff; font:600 2rem var(--serif); pointer-events:none }
+dialog { border:0; border-radius:2px; padding:1.5rem; max-width:min(46rem,92vw); color:var(--ink); background:var(--paper) }
+dialog::backdrop { background:rgba(10,11,14,.7) }
+dialog h3 { margin:1rem 0 .3rem }
+dialog ul { margin:0; padding-left:1.2rem }
+dialog .field { margin-top:.8rem }
+dialog form { margin-top:1rem }
+
+@media (min-width:900px) {
+  #start { grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) }
+  body:has(#work:not([hidden])) { height:100dvh }
+  #work { grid-template-columns:minmax(0,1fr) clamp(22rem,34vw,30rem) }
+  #notes { overflow:auto; border-left:1px solid var(--rule) }
+}
+@media (max-width:899px) { #scroll { max-height:60dvh } }
